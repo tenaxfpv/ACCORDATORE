@@ -1,0 +1,2189 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ecdfc3">
+<title>Accordatore, metronomo e corso per chitarra</title>
+<style>
+:root{
+  --carta:#ecdfc3; --scheda:#fff8e8; --ink:#2a1b10; --ink2:#5b4631;
+  --rosso:#d4442e; --verde:#2f9e5a; --verdeScuro:#1f7a41; --arancio:#e8892b; --blu:#2f7bc0; --giallo:#f2b632;
+  --tintaBlu:#cfe4f5; --tintaArancio:#fbdcb8; --tintaVerde:#cdeccf;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:"Avenir Next","Helvetica Neue","Segoe UI",Roboto,Arial,sans-serif;
+  font-size:22px;line-height:1.3;color:var(--ink);
+  background-color:var(--carta);
+  background-image:radial-gradient(rgba(42,27,16,.10) 1.2px,transparent 1.3px);background-size:18px 18px;
+  min-height:100vh;
+}
+#app{max-width:1060px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 20px 32px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 18px}
+.logo{display:flex;align-items:center;gap:12px;font-weight:900;font-size:32px;letter-spacing:-.5px}
+.logo svg{width:50px;height:50px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.scheda{background:var(--scheda);border:3px solid var(--ink);border-radius:20px;padding:22px;box-shadow:7px 7px 0 var(--ink)}
+.bottone{border:3px solid var(--ink);border-radius:14px;font-weight:900;box-shadow:4px 4px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.bottone:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+#spegni{background:var(--rosso);color:#fff;font-size:22px;padding:10px 20px;display:flex;gap:10px;align-items:center}
+#spegni svg{width:26px;height:26px}
+[hidden]{display:none!important}
+
+/* ---------- inizio ---------- */
+#inizio{display:grid;gap:20px}
+#inizio h1{margin:0;font-size:40px;line-height:1.05;letter-spacing:-1px}
+.passi{display:grid;gap:16px;grid-template-columns:repeat(3,1fr)}
+.passo{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:16px 18px;display:grid;gap:6px;align-content:start}
+.passo .num{width:44px;height:44px;border-radius:50%;background:var(--giallo);border:3px solid var(--ink);display:grid;place-items:center;font-weight:900;font-size:24px}
+.passo svg{width:70px;height:56px}
+.passo b{font-size:25px}
+.passo .rig{display:flex;align-items:center;gap:12px}
+.grande{justify-self:center;background:var(--verde);color:#fff;font-size:36px;padding:16px 40px;display:flex;align-items:center;gap:14px;border-radius:16px}
+.grande svg{width:30px;height:30px}
+.piccolo{font-size:19px;color:var(--ink2);text-align:center}
+#attesa,#errore{border:3px solid var(--ink);border-radius:14px;padding:14px 18px;font-size:22px;font-weight:700}
+#attesa{background:#ffe9a6}
+#errore{background:#f8c9c0}
+
+/* ---------- accordatore ---------- */
+#accordatore{display:grid;gap:22px;grid-template-columns:minmax(300px,380px) 1fr;align-items:start}
+.testa{text-align:center}
+.testa svg{width:100%;height:auto;max-height:560px;display:block;margin:0 auto;overflow:visible}
+.aiuto{font-size:19px;color:var(--ink2);margin-top:8px}
+.piolo{cursor:pointer}
+.piolo .manopola{fill:#fbf3df;stroke:var(--ink);stroke-width:4}
+.piolo text{pointer-events:none;font-family:inherit;text-anchor:middle;fill:var(--ink)}
+.piolo .nome{font-size:21px;font-weight:900}
+.piolo .num{font-size:13px;font-weight:800;fill:var(--ink2)}
+.piolo .spunta{display:none}
+.piolo .alone{fill:none;stroke:var(--ink);stroke-width:4;opacity:0}
+.piolo.attiva .manopola{fill:var(--giallo)}
+.piolo.attiva .alone{opacity:1;stroke-dasharray:none}
+.piolo.manuale .manopola{stroke-width:7}
+.piolo.fatta .manopola{fill:var(--verde)}
+.piolo.prossima .alone{opacity:1;stroke-dasharray:7 8;animation:gira 5s linear infinite}
+.piolo.prossima.attiva .alone{animation:none;stroke-dasharray:none}
+@keyframes gira{to{stroke-dashoffset:-150}}
+
+.lettura{display:grid;gap:14px}
+.quadrante-riga{display:grid;grid-template-columns:1fr;gap:6px}
+#quadrante{width:100%;height:auto;display:block;max-width:560px;margin:0 auto}
+.nota-riga{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:-6px}
+#faccia{width:86px;height:86px;flex:none}
+#faccia g[data-f]{display:none}
+#faccia[data-f="sonno"] g[data-f="sonno"],#faccia[data-f="dubbio"] g[data-f="dubbio"],
+#faccia[data-f="sorriso"] g[data-f="sorriso"],#faccia[data-f="festa"] g[data-f="festa"]{display:block}
+#nota{font-size:110px;font-weight:900;line-height:.9;letter-spacing:-3px;min-width:1.6ch;text-align:center}
+#cordaInfo{font-size:24px;color:var(--ink2);font-weight:700}
+#cordaInfo b{color:var(--ink);font-size:30px}
+
+#indicazione{display:grid;grid-template-columns:104px 1fr;gap:16px;align-items:center;border:3px solid var(--ink);border-radius:18px;padding:12px 18px;
+  background:#fff;box-shadow:5px 5px 0 var(--ink);transition:background .15s}
+#indicazione.su{background:var(--tintaBlu)}
+#indicazione.giu{background:var(--tintaArancio)}
+#indicazione.ok{background:var(--tintaVerde)}
+#frecce{width:104px;height:104px}
+#frecce .ch{fill:none;stroke:rgba(42,27,16,.18);stroke-width:13;stroke-linecap:round;stroke-linejoin:round}
+#indicazione.su .ch.acceso{stroke:var(--blu)} #indicazione.giu .ch.acceso{stroke:#d9701a}
+#frecce .spuntone{fill:none;stroke:var(--verdeScuro);stroke-width:16;stroke-linecap:round;stroke-linejoin:round;display:none}
+#frecce .punti{display:none} #frecce .punti circle{fill:rgba(42,27,16,.35)}
+#indicazione.ok #frecce .spuntone{display:block} #indicazione.ok #frecce .gch{display:none}
+#indicazione.vuoto #frecce .punti{display:block} #indicazione.vuoto #frecce .gch{display:none}
+#msgGrande{font-size:38px;font-weight:900;line-height:1.05;letter-spacing:-.5px}
+#indicazione.su #msgGrande{color:#12558f} #indicazione.giu #msgGrande{color:#a94f08} #indicazione.ok #msgGrande{color:var(--verdeScuro)}
+#msgPiccolo{font-size:22px;color:var(--ink2);margin-top:4px;min-height:2.5em}
+
+#festa{background:var(--verde);color:#fff;border:3px solid var(--ink);border-radius:16px;padding:14px 18px;font-weight:900;font-size:26px;box-shadow:5px 5px 0 var(--ink)}
+#festa small{display:block;font-weight:600;font-size:19px;margin-top:4px}
+
+.livello{display:flex;align-items:center;gap:12px;font-size:20px;color:var(--ink2);font-weight:700}
+.livello svg{width:22px;height:26px;flex:none}
+.barra{flex:1;height:16px;background:#fff;border:3px solid var(--ink);border-radius:99px;overflow:hidden}
+#livello{height:100%;width:0%;background:var(--verde);transition:width .08s}
+.comandi{display:flex;flex-wrap:wrap;gap:12px}
+.chip{background:#fff;font-size:20px;padding:10px 18px;border-radius:12px}
+.chip.on{background:var(--giallo)}
+#dettagli{font-size:20px;background:#fff;border:3px dashed var(--ink2);border-radius:14px;padding:14px 18px;font-variant-numeric:tabular-nums}
+
+#spento{text-align:center;display:grid;gap:14px;place-items:center;padding:60px 20px}
+#spento h2{font-size:44px;margin:0}
+
+
+/* ---------- schede ---------- */
+.schede{display:flex;gap:14px;margin:0 0 20px}
+.tab{flex:1;background:#fff;font-size:28px;padding:12px 18px;display:flex;align-items:center;justify-content:center;gap:12px}
+.tab svg{width:34px;height:34px;flex:none}
+.tab.on{background:var(--giallo)}
+
+/* ---------- metronomo ---------- */
+#metronomo{display:grid;gap:26px;grid-template-columns:minmax(230px,320px) 1fr;align-items:center}
+#pendolo{width:100%;height:auto;max-height:520px;display:block;margin:0 auto;overflow:visible}
+.met-dx{display:grid;gap:18px}
+.bpm-riga{text-align:center}
+#bpmNum{font-size:130px;font-weight:900;line-height:.95;letter-spacing:-4px;font-variant-numeric:tabular-nums}
+.bpm-uni{font-size:22px;color:var(--ink2);font-weight:700}
+#bpmNome{font-size:40px;font-weight:900;margin-top:6px}
+#bpmDesc{font-size:22px;color:var(--ink2)}
+.regola{display:grid;grid-template-columns:84px 1fr 84px;gap:14px;align-items:center}
+.regola .bottone{background:#fff;font-size:52px;line-height:1;height:84px;display:grid;place-items:center;touch-action:manipulation;user-select:none}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:#fff;border:3px solid var(--ink);border-radius:99px;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:42px;height:42px;border-radius:50%;background:var(--giallo);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+input[type=range]::-moz-range-thumb{width:36px;height:36px;border-radius:50%;background:var(--giallo);border:3px solid var(--ink)}
+.pallini{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;min-height:60px}
+.pallino{width:56px;height:56px;border-radius:50%;border:3px solid var(--ink);background:#fff;transition:background .05s,transform .05s}
+.pallino.primo{border-color:var(--rosso);border-width:5px}
+.pallino.acceso{background:var(--giallo);transform:scale(1.18)}
+.pallino.primo.acceso{background:var(--rosso)}
+.met-et{font-size:21px;color:var(--ink2);font-weight:700;margin-bottom:8px}
+#chipBattiti{display:flex;flex-wrap:wrap;gap:10px}
+#chipBattiti .chip{min-width:62px;font-size:26px}
+.met-azioni{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+#avvia{background:var(--verde);color:#fff;font-size:38px;padding:16px 44px;display:flex;align-items:center;gap:14px;border-radius:16px}
+#avvia.in-corso{background:var(--rosso)}
+#avvia svg{width:32px;height:32px}
+#batti{background:#fff;font-size:26px;padding:16px 26px;border-radius:16px}
+#tapMsg{font-size:20px;color:var(--ink2);min-height:1.4em}
+.volume{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;font-size:21px;color:var(--ink2);font-weight:700}
+
+/* ---------- corso di chitarra ---------- */
+#corso{display:grid;gap:22px}
+#corso h1{font-size:40px;margin:0;line-height:1.1}
+#corso h2{font-size:38px;margin:0;line-height:1.1}
+#corso h3{margin:0;font-size:28px;line-height:1.15}
+.cor-intro{font-size:24px;color:var(--ink2)}
+.lez-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.lez{background:#fff;text-align:left;padding:16px 18px;display:grid;grid-template-columns:58px 1fr;gap:4px 14px;align-items:center}
+.lez .num{width:54px;height:54px;border-radius:50%;background:var(--giallo);border:3px solid var(--ink);display:grid;place-items:center;font-weight:900;font-size:28px;grid-row:span 2}
+.lez b{font-size:26px;line-height:1.15}
+.lez span{color:var(--ink2);font-size:20px;line-height:1.25}
+.cor-torna{background:#fff;font-size:24px;padding:10px 18px;justify-self:start}
+.cor-obiettivo{background:var(--tintaBlu);border:3px solid var(--ink);border-radius:14px;padding:12px 16px;font-size:25px;font-weight:700}
+.cor-testo{display:grid;gap:10px}
+.cor-testo p{margin:0;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:12px 16px;font-size:24px;line-height:1.35}
+.cor-testo p b{background:#fde9a8;border-radius:6px;padding:0 4px}
+.cor-sez{display:grid;gap:14px}
+.eser{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:16px;display:grid;gap:12px}
+.eser .istr{font-size:23px;line-height:1.35}
+.eser .pd{font-size:19px;color:var(--ink2)}
+.pent{width:100%;height:auto;display:block;background:#fffdf5;border:2px solid var(--ink2);border-radius:10px}
+.eser-barra{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.ascolta{background:var(--verde);color:#fff;font-size:28px;padding:10px 26px;display:flex;gap:10px;align-items:center;border-radius:14px}
+.ascolta svg{width:28px;height:28px}
+.ascolta.in-corso{background:var(--rosso)}
+.vel{background:#fff;font-size:22px;padding:8px 16px;border-radius:12px}
+.vel-et{font-size:22px;font-weight:800;color:var(--ink2);min-width:7.5em;text-align:center}
+.cor-conta{font-size:24px;font-weight:800;color:var(--ink2);min-height:1.4em}
+.misure{display:flex;flex-wrap:wrap;gap:8px}
+.misura{background:var(--tintaArancio);border:3px solid var(--ink);border-radius:12px;padding:6px 12px;font-size:22px;font-weight:700}
+.misura small{font-size:18px;color:var(--ink2);margin-right:6px}
+.accordi-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.acc-card{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:14px;display:grid;gap:8px;justify-items:center;text-align:center}
+.acc-card b{font-size:30px}
+.acc-card .sigla{font-size:20px;color:var(--ink2)}
+.acc-card svg{width:100%;max-width:230px;height:auto}
+.acc-card .note{font-size:21px;font-weight:700}
+.acc-card .cons{font-size:20px;color:var(--ink2);line-height:1.3}
+.quiz{display:grid;gap:16px}
+.q{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:14px 16px;display:grid;gap:10px}
+.q .dom{font-size:26px;font-weight:800;line-height:1.25}
+.q-ris{background:#fff8e8;font-size:24px;padding:12px 16px;text-align:left;border-radius:12px}
+.q-ris.giusta{background:var(--tintaVerde);border-color:var(--verdeScuro)}
+.q-ris.sbagliata{background:var(--tintaArancio);border-color:#d9701a}
+.q .esito{font-size:24px;font-weight:800;min-height:1.3em}
+.q .esito.ok{color:var(--verdeScuro)}.q .esito.no{color:#a94f08}
+.cor-punti{font-size:26px;font-weight:900}
+.genit{background:#fff;border:3px dashed var(--ink2);border-radius:14px;padding:12px 16px;font-size:20px}
+.genit summary{cursor:pointer;font-weight:800;font-size:22px}
+.genit ul{margin:8px 0 0;padding-left:22px}
+.genit h4{margin:12px 0 2px;font-size:21px}
+.cor-nav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cor-nav .bottone{background:var(--giallo);font-size:24px;padding:12px 20px}
+@media (max-width:820px){
+  #corso h1{font-size:32px}#corso h2{font-size:30px}
+  .cor-testo p{font-size:22px}
+  .ascolta{font-size:24px;padding:10px 20px}
+  .lez-griglia{grid-template-columns:1fr}
+}
+
+
+@media (max-width:820px){
+  body{font-size:20px}
+  #accordatore{grid-template-columns:1fr}
+  .lettura{order:-1}
+  .passi{grid-template-columns:1fr}
+  .logo{font-size:26px}.logo svg{width:42px;height:42px}
+  #spegni{font-size:19px;padding:8px 14px}
+  #nota{font-size:84px}
+  #msgGrande{font-size:31px}
+  #indicazione{grid-template-columns:84px 1fr}#frecce{width:84px;height:84px}
+  .grande{font-size:30px;padding:14px 30px}
+  .testa svg{max-height:380px}
+  #metronomo{grid-template-columns:1fr}
+  #pendolo{max-height:300px}
+  #bpmNum{font-size:100px}
+  .tab{font-size:22px;padding:10px 12px}
+  .regola{grid-template-columns:70px 1fr 70px}.regola .bottone{height:70px;font-size:44px}
+  #avvia{font-size:32px;padding:14px 32px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="22" fill="#f2b632" stroke="#2a1b10" stroke-width="6"/><path d="M20 66 A30 30 0 0 1 80 66 Z" fill="#fff8e8" stroke="#2a1b10" stroke-width="5" stroke-linejoin="round"/><path d="M50 66 L38 40" stroke="#d4442e" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="66" r="6" fill="#2a1b10"/></svg>
+      <span>Accordatore</span>
+    </div>
+    <button id="spegni" class="bottone" title="Spegni l'accordatore" aria-label="Spegni l'accordatore">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.6 6.6a8 8 0 1 0 10.8 0"/></svg> Spegni
+    </button>
+  </header>
+
+  <nav id="schede" class="schede" aria-label="Scegli lo strumento">
+    <button class="bottone tab on" data-v="acc"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M14 74 A38 38 0 0 1 86 74 Z" fill="#fff8e8" stroke="#2a1b10" stroke-width="7" stroke-linejoin="round"/><path d="M50 74 L36 40" stroke="#d4442e" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="74" r="7" fill="#2a1b10"/></svg> Accordatore</button>
+    <button class="bottone tab" data-v="met"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="24,92 76,92 62,10 38,10" fill="#c9915a" stroke="#2a1b10" stroke-width="7" stroke-linejoin="round"/><path d="M50 78 L66 24" stroke="#2a1b10" stroke-width="8" stroke-linecap="round"/><rect x="54" y="34" width="20" height="14" rx="3" fill="#f2b632" stroke="#2a1b10" stroke-width="5" transform="rotate(16 64 41)"/></svg> Metronomo</button>
+    <button class="bottone tab" data-v="cor"><svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="34" cy="74" rx="17" ry="12" fill="#2a1b10" transform="rotate(-20 34 74)"/><path d="M48 70 L48 16" stroke="#2a1b10" stroke-width="9" stroke-linecap="round"/><path d="M48 16 C62 22 76 30 70 52" fill="none" stroke="#d4442e" stroke-width="9" stroke-linecap="round"/></svg> Corso</button>
+  </nav>
+
+  <div id="vistaAcc">
+
+  <!-- ===== INIZIO ===== -->
+  <section id="inizio" class="scheda">
+    <h1>Accordiamo la chitarra!</h1>
+    <div class="passi">
+      <div class="passo"><div class="rig"><div class="num">1</div>
+        <svg viewBox="0 0 70 56"><rect x="25" y="3" width="20" height="30" rx="10" fill="#fff8e8" stroke="#2a1b10" stroke-width="4"/><path d="M16 26 a19 19 0 0 0 38 0" fill="none" stroke="#2a1b10" stroke-width="4" stroke-linecap="round"/><path d="M35 45v8M26 53h18" stroke="#2a1b10" stroke-width="4" stroke-linecap="round"/></svg></div>
+        <b>Vicino al microfono</b><span>Tieni la chitarra vicina al computer o al telefono.</span></div>
+      <div class="passo"><div class="rig"><div class="num">2</div>
+        <svg viewBox="0 0 70 56"><path d="M2 28 C12 4 22 4 32 28 S52 52 68 28" fill="none" stroke="#2a1b10" stroke-width="4" stroke-linecap="round"/></svg></div>
+        <b>Suona una corda</b><span>Una alla volta, a vuoto (senza premere i tasti). Parti dalla più grossa.</span></div>
+      <div class="passo"><div class="rig"><div class="num">3</div>
+        <svg viewBox="0 0 70 56"><circle cx="35" cy="28" r="17" fill="#fbf3df" stroke="#2a1b10" stroke-width="4"/><path d="M12 14 A28 28 0 0 1 56 8" fill="none" stroke="#d4442e" stroke-width="4" stroke-linecap="round"/><path d="M56 8 l-9 -1 M56 8 l-2 9" stroke="#d4442e" stroke-width="4" stroke-linecap="round"/></svg></div>
+        <b>Gira il piolo</b><span>Piano piano, seguendo le frecce, finché compare la spunta verde.</span></div>
+    </div>
+    <button id="via" class="bottone grande"><svg viewBox="0 0 24 24"><path d="M6 3 L21 12 L6 21 Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg> Inizia</button>
+    <div id="attesa" hidden></div>
+    <div id="errore" hidden></div>
+    <div class="piccolo">Il microfono resta solo qui: niente viene registrato né inviato a nessuno.</div>
+  </section>
+
+  <!-- ===== ACCORDATORE ===== -->
+  <section id="accordatore" hidden>
+    <div class="scheda testa">
+      <svg viewBox="0 0 340 372" role="img" aria-label="Testa della chitarra con i sei pioli">
+        <polygon points="128,258 212,258 220,372 120,372" fill="#4a2f1b" stroke="#2a1b10" stroke-width="4" stroke-linejoin="round"/>
+        <rect x="80" y="18" width="180" height="246" rx="38" fill="#c9915a" stroke="#2a1b10" stroke-width="5"/>
+        <rect x="123" y="34" width="22" height="146" rx="11" fill="#2a1b10" opacity=".85"/>
+        <rect x="195" y="34" width="22" height="146" rx="11" fill="#2a1b10" opacity=".85"/>
+        <path d="M96 205 C130 215 150 212 170 222 M170 60 C200 70 230 66 246 80 M96 120 C120 126 140 124 150 134" fill="none" stroke="#a8743f" stroke-width="3" stroke-linecap="round"/>
+        <rect x="126" y="256" width="88" height="10" rx="3" fill="#fff8e8" stroke="#2a1b10" stroke-width="3"/>
+        <g id="corde" fill="none" stroke-linecap="round"></g>
+        <g id="pioli"></g>
+      </svg>
+      <div class="aiuto">Tocca un piolo per sentire la nota giusta</div>
+    </div>
+
+    <div class="scheda lettura" id="lettura">
+      <div class="quadrante-riga">
+        <svg id="quadrante" viewBox="0 0 400 236" role="img" aria-label="Quadrante dell'accordatore">
+          <path d="M14 214 A186 186 0 0 1 386 214 Z" fill="#fffdf5" stroke="#2a1b10" stroke-width="5" stroke-linejoin="round"/>
+          <g id="archi" fill="none" stroke-width="20"></g>
+          <g id="segni" stroke="#2a1b10" stroke-linecap="round"></g>
+          <text x="40" y="196" font-size="20" font-weight="800" fill="#12558f" text-anchor="start">BASSA</text>
+          <text x="360" y="196" font-size="20" font-weight="800" fill="#a94f08" text-anchor="end">ALTA</text>
+          <g id="lancetta"><path d="M200 214 L200 62" stroke="#2a1b10" stroke-width="7" stroke-linecap="round"/><path d="M200 214 L200 62" stroke="#d4442e" stroke-width="3.5" stroke-linecap="round"/></g>
+          <circle cx="200" cy="214" r="13" fill="#2a1b10"/><circle cx="200" cy="214" r="5" fill="#fff8e8"/>
+        </svg>
+      </div>
+      <div class="nota-riga">
+        <svg id="faccia" viewBox="0 0 100 100" data-f="sonno" aria-hidden="true">
+          <circle cx="50" cy="50" r="42" fill="#f2b632" stroke="#2a1b10" stroke-width="5"/>
+          <g data-f="sonno" stroke="#2a1b10" stroke-width="5" stroke-linecap="round" fill="none"><path d="M28 46 h14 M58 46 h14"/><path d="M40 68 h20"/></g>
+          <g data-f="dubbio" stroke="#2a1b10" stroke-width="5" stroke-linecap="round" fill="none"><circle cx="35" cy="44" r="3" fill="#2a1b10"/><circle cx="65" cy="44" r="3" fill="#2a1b10"/><path d="M36 68 q7 -6 14 0 t14 0"/></g>
+          <g data-f="sorriso" stroke="#2a1b10" stroke-width="5" stroke-linecap="round" fill="none"><circle cx="35" cy="42" r="3.5" fill="#2a1b10"/><circle cx="65" cy="42" r="3.5" fill="#2a1b10"/><path d="M30 60 q20 20 40 0"/></g>
+          <g data-f="festa" stroke="#2a1b10" stroke-width="5" stroke-linecap="round" fill="none"><path d="M26 46 q9 -12 18 0 M56 46 q9 -12 18 0"/><path d="M27 58 q23 30 46 0 z" fill="#2a1b10"/></g>
+        </svg>
+        <div id="nota">–</div>
+        <div id="cordaInfo">Suona una corda!</div>
+      </div>
+      <div id="indicazione" class="vuoto">
+        <svg id="frecce" viewBox="0 0 120 120" aria-hidden="true">
+          <g class="gch" id="gch"></g>
+          <path class="spuntone" d="M26 62 L50 88 L96 30"/>
+          <g class="punti"><circle cx="30" cy="60" r="8"/><circle cx="60" cy="60" r="8"/><circle cx="90" cy="60" r="8"/></g>
+        </svg>
+        <div>
+          <div id="msgGrande">Suona una corda!</div>
+          <div id="msgPiccolo">Parti dalla più grossa, a vuoto (senza premere i tasti).</div>
+        </div>
+      </div>
+      <div id="festa" hidden>Chitarra accordata!<small>Ricontrolla ogni corda ancora una volta: accordandone una, le altre si spostano un pochino.</small></div>
+      <div class="livello"><svg viewBox="0 0 24 28" fill="none" stroke="#5b4631" stroke-width="3" stroke-linecap="round"><rect x="8" y="2" width="8" height="14" rx="4"/><path d="M4 12a8 8 0 0 0 16 0M12 20v5"/></svg><div class="barra"><div id="livello"></div></div></div>
+      <div class="comandi">
+        <button class="bottone chip" id="auto" hidden>Automatico</button>
+        <button class="bottone chip" id="reset">Ricomincia</button>
+        <button class="bottone chip" id="det">Dettagli</button>
+      </div>
+      <div id="dettagli" hidden></div>
+    </div>
+  </section>
+
+    </div><!-- /vistaAcc -->
+
+  <!-- ===== METRONOMO ===== -->
+  <section id="metronomo" class="scheda" hidden>
+    <svg id="pendolo" viewBox="0 0 200 300" role="img" aria-label="Metronomo con il pendolo">
+      <polygon points="44,288 156,288 124,22 76,22" fill="#c9915a" stroke="#2a1b10" stroke-width="5" stroke-linejoin="round"/>
+      <rect x="92" y="36" width="16" height="200" rx="8" fill="#4a2f1b" opacity=".85"/>
+      <g id="braccio">
+        <line x1="100" y1="250" x2="100" y2="30" stroke="#2a1b10" stroke-width="8" stroke-linecap="round"/>
+        <line x1="100" y1="250" x2="100" y2="30" stroke="#e9e1cc" stroke-width="3.5" stroke-linecap="round"/>
+        <rect id="peso" x="82" y="120" width="36" height="28" rx="7" fill="#f2b632" stroke="#2a1b10" stroke-width="5"/>
+      </g>
+      <circle cx="100" cy="250" r="11" fill="#2a1b10"/><circle cx="100" cy="250" r="4" fill="#fff8e8"/>
+    </svg>
+
+    <div class="met-dx">
+      <div class="bpm-riga">
+        <div id="bpmNum">100</div>
+        <div class="bpm-uni">battiti al minuto</div>
+        <div id="bpmNome">Andante</div>
+        <div id="bpmDesc">passo di camminata</div>
+      </div>
+      <div class="regola">
+        <button id="meno" class="bottone" aria-label="Più lento" title="Più lento (tieni premuto per andare veloce)">−</button>
+        <input id="bpmSlider" type="range" min="30" max="250" step="1" value="100" aria-label="Velocità">
+        <button id="piu" class="bottone" aria-label="Più veloce" title="Più veloce (tieni premuto per andare veloce)">+</button>
+      </div>
+      <div id="pallini" class="pallini" aria-hidden="true"></div>
+      <div>
+        <div class="met-et">Quanti battiti in ogni battuta?</div>
+        <div id="chipBattiti">
+          <button class="bottone chip" data-b="2">2</button>
+          <button class="bottone chip" data-b="3">3</button>
+          <button class="bottone chip on" data-b="4">4</button>
+          <button class="bottone chip" data-b="5">5</button>
+          <button class="bottone chip" data-b="6">6</button>
+        </div>
+      </div>
+      <div><button id="accentoChip" class="bottone chip on">Primo battito più acuto: SÌ</button></div>
+      <div class="volume"><span>Volume</span><input id="vol" type="range" min="10" max="100" step="1" value="70" aria-label="Volume"></div>
+      <div class="met-azioni">
+        <button id="avvia" class="bottone"><svg id="avviaIcona" viewBox="0 0 24 24"></svg><span id="avviaTesto">Avvia</span></button>
+        <button id="batti" class="bottone">Batti il tempo</button>
+      </div>
+      <div id="tapMsg">Non sai che velocità scegliere? Premi “Batti il tempo” più volte a ritmo: lo calcolo io.</div>
+    </div>
+  </section>
+
+  <!-- ===== CORSO ===== -->
+  <section id="corso" class="scheda" hidden></section>
+
+  <!-- ===== SPENTO ===== -->
+  <section id="spento" class="scheda" hidden>
+    <h2>Accordatore spento</h2>
+    <div>Il microfono è chiuso. Puoi chiudere questa finestra.</div>
+  </section>
+</div>
+
+<script>
+/* ===== MOTORE DI RICONOSCIMENTO (McLeod Pitch Method + interpolazione parabolica) ===== */
+var LA4 = 440;
+function midiToFreq(m){ return LA4 * Math.pow(2, (m - 69) / 12); }
+
+var CORDE = [
+  { n: 6, nome: 'Mi',  lettera: 'E', midi: 40, desc: 'la più grossa' },
+  { n: 5, nome: 'La',  lettera: 'A', midi: 45, desc: 'grossa' },
+  { n: 4, nome: 'Re',  lettera: 'D', midi: 50, desc: 'media' },
+  { n: 3, nome: 'Sol', lettera: 'G', midi: 55, desc: 'media sottile' },
+  { n: 2, nome: 'Si',  lettera: 'B', midi: 59, desc: 'sottile' },
+  { n: 1, nome: 'Mi',  lettera: 'E', midi: 64, desc: 'la più sottile' }
+];
+function frequenzeCorde(){ return CORDE.map(function(c){ return midiToFreq(c.midi); }); }
+
+function centesimi(freq, target){ return 1200 * Math.log(freq / target) / Math.LN2; }
+
+/* Restituisce { freq, chiarezza } oppure null */
+function mpm(x, sr, fmin, fmax, k){
+  fmin = fmin || 65; fmax = fmax || 420; k = k || 0.9;
+  var N = x.length;
+  var tauMin = Math.max(2, Math.floor(sr / fmax));
+  var tauMax = Math.min(Math.ceil(sr / fmin) + 2, (N >> 1) - 2);
+  var W = N - tauMax - 2;
+  if (W < 256) return null;
+
+  // tolgo la media (DC)
+  var mean = 0, i, t;
+  for (i = 0; i < N; i++) mean += x[i];
+  mean /= N;
+  var y = new Float64Array(N);
+  for (i = 0; i < N; i++) y[i] = x[i] - mean;
+
+  // somme cumulative dei quadrati
+  var S = new Float64Array(N + 1);
+  for (i = 0; i < N; i++) S[i + 1] = S[i] + y[i] * y[i];
+
+  var nsdf = new Float64Array(tauMax + 2);
+  for (t = 0; t <= tauMax + 1; t++) {
+    var r = 0;
+    for (i = 0; i < W; i++) r += y[i] * y[i + t];
+    var m = (S[W] - S[0]) + (S[t + W] - S[t]);
+    nsdf[t] = m > 1e-12 ? 2 * r / m : 0;
+  }
+
+  // picchi chiave: un picco per ogni lobo positivo
+  var picchi = [];
+  t = 1;
+  while (t <= tauMax && nsdf[t] > 0) t++;          // salto il primo lobo (tau = 0)
+  var best = -1, bestV = -2;
+  for (; t <= tauMax; t++) {
+    if (nsdf[t] > 0) {
+      if (nsdf[t] > bestV) { bestV = nsdf[t]; best = t; }
+    } else if (best > 0) {
+      if (best >= tauMin) picchi.push(best);
+      best = -1; bestV = -2;
+    }
+  }
+  if (best > 0 && best >= tauMin && best < tauMax) picchi.push(best);
+  if (!picchi.length) return null;
+
+  var max = 0;
+  for (i = 0; i < picchi.length; i++) if (nsdf[picchi[i]] > max) max = nsdf[picchi[i]];
+  var scelto = -1;
+  for (i = 0; i < picchi.length; i++) if (nsdf[picchi[i]] >= k * max) { scelto = picchi[i]; break; }
+  if (scelto < 0 || scelto <= 1 || scelto >= tauMax) return null;
+
+  var a = nsdf[scelto - 1], b = nsdf[scelto], c = nsdf[scelto + 1];
+  var den = a - 2 * b + c;
+  var delta = den !== 0 ? 0.5 * (a - c) / den : 0;
+  var tauVero = scelto + delta;
+  var chiarezza = b - 0.25 * (a - c) * delta;
+  return { freq: sr / tauVero, chiarezza: chiarezza };
+}
+
+
+/* Seconda fase: misura finissima della "nota fondamentale" con una finestra di Hann.
+   Parte dalla stima grossolana di MPM e la raffina al centesimo di centesimo. */
+function magnitudo(xw, sr, f){
+  var N = xw.length, w = 2 * Math.PI * f / sr;
+  var cr = Math.cos(w), ci = Math.sin(w), pr = 1, pi = 0, re = 0, im = 0;
+  for (var i = 0; i < N; i++) {
+    re += xw[i] * pr; im += xw[i] * pi;
+    var nr = pr * cr - pi * ci; pi = pr * ci + pi * cr; pr = nr;
+    if ((i & 1023) === 1023) { var n = Math.sqrt(pr * pr + pi * pi); pr /= n; pi /= n; }
+  }
+  return Math.sqrt(re * re + im * im);
+}
+function affina(x, sr, fGrezza){
+  var N = x.length, xw = new Float64Array(N), mean = 0, i;
+  for (i = 0; i < N; i++) mean += x[i];
+  mean /= N;
+  for (i = 0; i < N; i++) xw[i] = (x[i] - mean) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1)));
+  function M(d){ return magnitudo(xw, sr, fGrezza * Math.pow(2, d / 1200)); }
+  // passo 1: cerco il massimo tra -45 e +45 centesimi, passo 3
+  var bd = 0, bm = -1, d, m;
+  for (d = -45; d <= 45; d += 3) { m = M(d); if (m > bm) { bm = m; bd = d; } }
+  // passo 2: affino intorno al massimo, passo 0.5
+  var b2 = bd, m2 = -1;
+  for (d = bd - 3; d <= bd + 3.001; d += 0.5) { m = M(d); if (m > m2) { m2 = m; b2 = d; } }
+  var ma = M(b2 - 0.5), mb = m2, mc = M(b2 + 0.5);
+  var den = ma - 2 * mb + mc;
+  var dd = den !== 0 ? 0.5 * (ma - mc) / den * 0.5 : 0;   // in centesimi
+  var dFin = b2 + dd;
+  // qualità: il picco deve emergere nettamente dal fondo (±200..400 centesimi)
+  var fondo = (M(-300) + M(-220) + M(220) + M(300)) / 4;
+  var qualita = fondo > 0 ? mb / fondo : 1e9;
+  if (b2 <= -42 || b2 >= 42) return null;                 // picco al bordo: non fidarsi
+  return { freq: fGrezza * Math.pow(2, dFin / 1200), qualita: qualita };
+}
+
+/* Stima completa: MPM + raffinamento (se la nota fondamentale si sente bene) */
+function stima(x, sr){
+  var g = mpm(x, sr);
+  if (!g) return null;
+  var out = { freq: g.freq, chiarezza: g.chiarezza, raffinata: false };
+  var f = affina(x, sr, g.freq);
+  if (f && f.qualita > 12) { out.freq = f.freq; out.raffinata = true; }
+  return out;
+}
+
+function rms(x){
+  var s = 0; for (var i = 0; i < x.length; i++) s += x[i] * x[i];
+  return Math.sqrt(s / x.length);
+}
+
+function mediana(v){
+  var a = v.slice().sort(function(p, q){ return p - q; });
+  var m = a.length >> 1;
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+}
+
+/* corda più vicina (in centesimi) */
+function cordaPiuVicina(freq){
+  var f = frequenzeCorde(), bi = 0, bd = 1e9;
+  for (var i = 0; i < f.length; i++) {
+    var d = Math.abs(centesimi(freq, f[i]));
+    if (d < bd) { bd = d; bi = i; }
+  }
+  return { indice: bi, distanza: bd };
+}
+
+if (typeof module !== 'undefined') module.exports = { stima: stima, affina: affina, mpm: mpm, rms: rms, mediana: mediana, cordaPiuVicina: cordaPiuVicina, centesimi: centesimi, frequenzeCorde: frequenzeCorde, CORDE: CORDE, midiToFreq: midiToFreq };
+
+</script>
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var NS = 'http://www.w3.org/2000/svg';
+function el(n, a, p){ var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
+
+/* ---------- testa della chitarra ---------- */
+var posNut = [140,152,164,176,188,200];
+var pioliDef = [
+  {x:44,  y:230, lato:'s'}, {x:44,  y:150, lato:'s'}, {x:44,  y:70, lato:'s'},
+  {x:296, y:70,  lato:'d'}, {x:296, y:150, lato:'d'}, {x:296, y:230, lato:'d'}
+];
+var spessore = [3.6, 3.1, 2.7, 2.1, 1.8, 1.5];
+var colori   = ['#7d5a1c','#7d5a1c','#7d5a1c','#f6f1e2','#f6f1e2','#f6f1e2'];
+var gCorde = $('corde'), gPioli = $('pioli'), pioli = [];
+for (var i = 0; i < 6; i++){
+  var d = pioliDef[i], px = d.lato === 's' ? 100 : 240;
+  el('path', {d:'M'+posNut[i]+' 262 L'+px+' '+d.y+' M'+posNut[i]+' 262 L'+posNut[i]+' 372', stroke:'#2a1b10','stroke-width':spessore[i]+2.2,opacity:.55}, gCorde);
+  el('path', {d:'M'+posNut[i]+' 262 L'+px+' '+d.y+' M'+posNut[i]+' 262 L'+posNut[i]+' 372', stroke:colori[i],'stroke-width':spessore[i]}, gCorde);
+  el('circle', {cx:px, cy:d.y, r:5.5, fill:'#2a1b10'}, gCorde);
+  el('line', {x1: d.lato==='s'?72:268, y1:d.y, x2: d.lato==='s'?82:258, y2:d.y, stroke:'#2a1b10','stroke-width':9,'stroke-linecap':'round'}, gPioli);
+  el('line', {x1: d.lato==='s'?72:268, y1:d.y, x2: d.lato==='s'?82:258, y2:d.y, stroke:'#cfcfcf','stroke-width':5,'stroke-linecap':'round'}, gPioli);
+  var g = el('g', {'class':'piolo','data-i':i}, gPioli);
+  el('circle', {'class':'alone', cx:d.x, cy:d.y, r:37}, g);
+  el('circle', {'class':'manopola', cx:d.x, cy:d.y, r:29}, g);
+  var nm = el('text', {'class':'num', x:d.x, y:d.y-9}, g);  nm.textContent = CORDE[i].n + 'ª';
+  var nn = el('text', {'class':'nome', x:d.x, y:d.y+14}, g); nn.textContent = CORDE[i].nome;
+  var sp = el('path', {'class':'spunta', d:'M'+(d.x-13)+' '+(d.y+1)+' l9 10 l18 -21', fill:'none', stroke:'#fff','stroke-width':7,'stroke-linecap':'round','stroke-linejoin':'round'}, g);
+  pioli.push({g:g, nome:nn, num:nm, spunta:sp});
+}
+
+/* ---------- quadrante ---------- */
+var CX = 200, CY = 214;
+function pt(r, deg){ var a = (deg - 90) * Math.PI / 180; return [CX + r * Math.cos(a), CY + r * Math.sin(a)]; }
+function arco(r, d0, d1){ var a = pt(r, d0), b = pt(r, d1); return 'M'+a[0].toFixed(1)+' '+a[1].toFixed(1)+' A'+r+' '+r+' 0 0 1 '+b[0].toFixed(1)+' '+b[1].toFixed(1); }
+var GR = 1.2;                                   // gradi per centesimo (±50 centesimi = ±60°)
+var gArchi = $('archi');
+el('path', {d:arco(150, -60, -6),  stroke:'#2f7bc0'}, gArchi);
+el('path', {d:arco(150, -6, 6),    stroke:'#2f9e5a'}, gArchi);
+el('path', {d:arco(150, 6, 60),    stroke:'#e8892b'}, gArchi);
+var gSegni = $('segni');
+for (var c = -50; c <= 50; c += 10){
+  var lungo = (c === 0), a = pt(128, c * GR), b = pt(lungo ? 96 : 108, c * GR);
+  el('line', {x1:a[0], y1:a[1], x2:b[0], y2:b[1], 'stroke-width': lungo ? 6 : 3.5}, gSegni);
+}
+[-25, 25].forEach(function(c){ var a = pt(128, c*GR), b = pt(100, c*GR); el('line', {x1:a[0], y1:a[1], x2:b[0], y2:b[1], 'stroke-width':4.5}, gSegni); });
+
+/* ---------- frecce (3 chevron) ---------- */
+var gch = $('gch'), chev = [];
+[78, 46, 14].forEach(function(y){                     // indice 0 = alla base (in basso), 2 = in cima
+  chev.push(el('path', {'class':'ch', d:'M18 '+(y+22)+' L60 '+y+' L102 '+(y+22)}, gch));
+});
+
+/* ---------- stato ---------- */
+var S = { ctx:null, an:null, flusso:null, buf:null, sr:44100, attivo:false, ultimo:0,
+          storia:[], ultimoValido:0, manuale:null, fatte:[0,0,0,0,0,0], tenutaDa:0, storpio:[0,0,0,0,0,0],
+          mutoFino:0, disp:0, ang:0, angObiettivo:0, wake:null, dettagli:false, ciclo:0 };
+window.accordatore = { stato: S };
+
+/* ---------- suoni ---------- */
+function suona(freq, durata, vol){
+  if (!S.ctx) return;
+  var t0 = S.ctx.currentTime, g = S.ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + durata);
+  g.connect(S.ctx.destination);
+  [[1,1],[2,0.28],[3,0.1]].forEach(function(h){
+    var o = S.ctx.createOscillator(), gh = S.ctx.createGain();
+    o.type = 'sine'; o.frequency.value = freq * h[0]; gh.gain.value = h[1];
+    o.connect(gh); gh.connect(g); o.start(t0); o.stop(t0 + durata + 0.05);
+  });
+  S.mutoFino = performance.now() + durata * 1000 + 350;
+}
+function campanellino(){ suona(1318.5, 0.5, 0.12); setTimeout(function(){ suona(1760, 0.7, 0.12); }, 140); }
+
+/* ---------- avvio / spegnimento ---------- */
+function mostraErrore(msg){ var e = $('errore'); e.textContent = msg; e.hidden = false; }
+function mostraAttesa(t, html){ var a = $('attesa'); if (!t){ a.hidden = true; return; } if (html) a.innerHTML = t; else a.textContent = t; a.hidden = false; }
+window.addEventListener('error', function(e){ mostraErrore('Errore del programma: ' + (e.message || 'sconosciuto') + '. Scrivilo a Claude.'); });
+$('via').addEventListener('click', function(){
+  $('errore').hidden = true;
+  mostraAttesa('Sto aprendo il microfono… Se compare una domanda, premi “Consenti”.');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    mostraAttesa(); mostraErrore('Questo programma non riesce ad aprire il microfono qui. Apri l’accordatore con la sua icona.'); return;
+  }
+  if (S.ctx){ try { S.ctx.close(); } catch(e){} S.ctx = null; }
+  var AC = window.AudioContext || window.webkitAudioContext;
+  S.ctx = new AC({ latencyHint:'interactive' });
+  var mioCtx = S.ctx;
+  var lento = setTimeout(function(){
+    mostraAttesa('Il Mac non ha ancora risposto.<br>Controlla se c’è una domanda sul microfono da accettare. Se non c’è: <b>Impostazioni di Sistema → Privacy e sicurezza → Microfono</b>, attiva <b>Google Chrome</b>, poi premi di nuovo Inizia.', true);
+  }, 6000);
+  navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:1 }, video:false })
+  .then(function(flusso){
+    clearTimeout(lento); mostraAttesa();
+    if (mioCtx !== S.ctx){ flusso.getTracks().forEach(function(t){ t.stop(); }); return; }
+    S.flusso = flusso;
+    var src = S.ctx.createMediaStreamSource(flusso);
+    S.an = S.ctx.createAnalyser(); S.an.fftSize = 8192; S.an.smoothingTimeConstant = 0;
+    src.connect(S.an);
+    S.sr = S.ctx.sampleRate; S.buf = new Float32Array(S.an.fftSize);
+    if (S.ctx.state === 'suspended') S.ctx.resume();
+    $('inizio').hidden = true; $('accordatore').hidden = false;
+    S.attivo = true; aggiornaPioli(); mostraSilenzio();
+    S.ciclo = requestAnimationFrame(ciclo);
+    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){ S.wake = w; }).catch(function(){}); } catch(e){}
+  })
+  .catch(function(err){
+    clearTimeout(lento); mostraAttesa();
+    try { S.ctx.close(); } catch(e){}
+    var n = err && err.name;
+    if (n === 'NotAllowedError' || n === 'SecurityError') mostraErrore('Il microfono è bloccato. Tocca il lucchetto accanto all’indirizzo (oppure Impostazioni del telefono → App → Accordatore → Autorizzazioni → Microfono) e scegli Consenti. Poi premi di nuovo Inizia.');
+    else if (n === 'NotFoundError') mostraErrore('Non trovo nessun microfono. Controlla che sia collegato.');
+    else mostraErrore('Qualcosa non va con il microfono (' + (n || 'errore') + '). Chiudi e riapri l’accordatore.');
+  });
+});
+
+function spegni(){
+  try { if (window.metronomo) window.metronomo.ferma(); } catch(e){}
+  try { if (window.corsoUI) window.corsoUI.ferma(); } catch(e){}
+  S.attivo = false; cancelAnimationFrame(S.ciclo);
+  try { if (S.flusso) S.flusso.getTracks().forEach(function(t){ t.stop(); }); } catch(e){}
+  try { if (S.ctx) S.ctx.close(); } catch(e){}
+  try { if (S.wake) S.wake.release(); } catch(e){}
+  try { fetch('/spegni', { method:'POST', keepalive:true }).catch(function(){}); } catch(e){}
+  $('inizio').hidden = true; $('accordatore').hidden = true; $('schede').hidden = true; $('metronomo').hidden = true; $('corso').hidden = true; $('vistaAcc').hidden = false; $('spento').hidden = false; $('spegni').hidden = true;
+  setTimeout(function(){ try { window.close(); } catch(e){} }, 400);
+}
+$('spegni').addEventListener('click', spegni);
+if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)){
+  setInterval(function(){ fetch('/ping').catch(function(){}); }, 4000);
+}
+
+/* ---------- comandi ---------- */
+function azzera(){ S.fatte = [0,0,0,0,0,0]; S.tenutaDa = 0; S.storpio = [0,0,0,0,0,0]; $('festa').hidden = true; aggiornaPioli(); }
+$('reset').addEventListener('click', azzera);
+$('auto').addEventListener('click', function(){ S.manuale = null; $('auto').hidden = true; aggiornaPioli(); });
+$('det').addEventListener('click', function(){ S.dettagli = !S.dettagli; $('dettagli').hidden = !S.dettagli; $('det').classList.toggle('on', S.dettagli); });
+gPioli.addEventListener('click', function(ev){
+  var g = ev.target.closest ? ev.target.closest('.piolo') : null; if (!g) return;
+  var i = +g.getAttribute('data-i');
+  S.manuale = i; $('auto').hidden = false; S.storia = []; S.tenutaDa = 0;
+  suona(midiToFreq(CORDE[i].midi), 2.2, 0.35);
+  aggiornaPioli();
+});
+
+function prossima(){ for (var k = 0; k < 6; k++) if (!S.fatte[k]) return k; return -1; }
+function aggiornaPioli(idxAttivo){
+  var pr = prossima();
+  for (var i = 0; i < 6; i++){
+    var c = [];
+    if (S.fatte[i]) c.push('fatta');
+    if (i === idxAttivo) c.push('attiva');
+    if (S.manuale === i) c.push('manuale');
+    if (i === pr && !S.fatte[i] && S.manuale === null) c.push('prossima');
+    pioli[i].g.setAttribute('class', 'piolo' + (c.length ? ' ' + c.join(' ') : ''));
+    pioli[i].spunta.style.display = S.fatte[i] ? 'block' : 'none';
+    pioli[i].nome.style.display = S.fatte[i] ? 'none' : 'block';
+    pioli[i].num.style.display = S.fatte[i] ? 'none' : 'block';
+  }
+  $('festa').hidden = (pr !== -1);
+}
+
+/* ---------- indicazione a frecce ---------- */
+var lastFaccia = '';
+function impostaFaccia(f){ if (f !== lastFaccia){ $('faccia').setAttribute('data-f', f); lastFaccia = f; } }
+function indicazione(tipo, livello, titolo, sotto){
+  var box = $('indicazione');
+  box.className = tipo;
+  $('gch').setAttribute('transform', tipo === 'giu' ? 'rotate(180 60 60)' : '');
+  chev.forEach(function(p, i){ p.setAttribute('class', 'ch' + (i < livello ? ' acceso' : '')); });
+  $('msgGrande').textContent = titolo; $('msgPiccolo').textContent = sotto;
+}
+function mostraSilenzio(){
+  impostaFaccia('sonno'); $('nota').textContent = '–'; $('cordaInfo').textContent = 'Suona una corda!';
+  S.angObiettivo = 0; $('lancetta').style.opacity = .25;
+  var pr = prossima();
+  indicazione('vuoto', 0, 'Suona una corda!',
+    (S.manuale !== null)
+      ? 'Suona la corda ' + CORDE[S.manuale].n + 'ª (' + CORDE[S.manuale].nome + '), a vuoto.'
+      : (pr === -1 ? 'Tutte a posto! Suonale ancora per ricontrollarle.' : 'Prova con la corda ' + CORDE[pr].n + 'ª (' + CORDE[pr].nome + ', ' + CORDE[pr].desc + '), a vuoto.'));
+  aggiornaPioli();
+}
+function mostra(idx, c, freq, target, info){
+  var ab = Math.abs(c), basso = c < 0, tipo, liv, titolo, sotto, fc;
+  $('lancetta').style.opacity = 1;
+  if (ab <= 3){ tipo = 'ok'; liv = 0; fc = 'festa'; titolo = 'Perfetta!'; sotto = 'Bravissimo! Tieni ferma la mano e lascia suonare la corda.'; }
+  else if (ab <= 8){ tipo = basso ? 'su' : 'giu'; liv = 1; fc = 'sorriso'; titolo = (basso ? 'Alza' : 'Abbassa') + ' giusto un tocco'; sotto = 'Muovi il piolo pochissimo, poi risuona la corda.'; }
+  else if (ab <= 25){ tipo = basso ? 'su' : 'giu'; liv = 2; fc = 'sorriso'; titolo = (basso ? 'Alza' : 'Abbassa') + ' ancora un po’'; sotto = 'Gira il piolo piano piano, poi risuona la corda.'; }
+  else { tipo = basso ? 'su' : 'giu'; liv = 3; fc = 'dubbio'; titolo = (basso ? 'Alza' : 'Abbassa') + ' ancora'; sotto = ab > 100 ? 'Sei lontano: controlla di suonare la corda giusta, a vuoto, senza premere i tasti.' : 'Gira il piolo con calma, poi risuona la corda.'; }
+  impostaFaccia(fc);
+  indicazione(tipo, liv, titolo, sotto);
+  S.disp = S.disp * 0.45 + Math.max(-50, Math.min(50, c)) * 0.55;
+  S.angObiettivo = S.disp * GR;
+  $('nota').textContent = CORDE[idx].nome;
+  $('cordaInfo').innerHTML = 'Corda <b>' + CORDE[idx].n + 'ª</b><br>' + CORDE[idx].desc;
+  if (S.dettagli){
+    $('dettagli').innerHTML = 'Frequenza: <b>' + freq.toFixed(2) + ' Hz</b> · giusta: ' + target.toFixed(2) + ' Hz<br>' +
+      'Differenza: <b>' + (c > 0 ? '+' : '') + c.toFixed(1) + ' centesimi</b> (1 centesimo = 1/100 di semitono)<br>' +
+      'Metodo: ' + (info.raffinata ? 'misura fine della nota fondamentale ✔' : 'periodicità (MPM)') + ' · chiarezza ' + info.chiarezza.toFixed(2) + ' · LA = ' + LA4 + ' Hz';
+  }
+}
+
+/* ---------- ciclo principale ---------- */
+function ciclo(t){
+  if (!S.attivo) return;
+  S.ciclo = requestAnimationFrame(ciclo);
+  S.ang += (S.angObiettivo - S.ang) * 0.22;            // lancetta fluida a ogni fotogramma
+  $('lancetta').setAttribute('transform', 'rotate(' + S.ang.toFixed(2) + ' ' + CX + ' ' + CY + ')');
+  if (t - S.ultimo < 45) return;
+  S.ultimo = t;
+  S.an.getFloatTimeDomainData(S.buf);
+  var liv = rms(S.buf);
+  $('livello').style.width = Math.min(100, Math.sqrt(liv) * 180) + '%';
+  var ora = performance.now();
+  if (ora < S.mutoFino) return;
+
+  var r = (liv > 0.0035) ? stima(S.buf, S.sr) : null;
+  if (r && r.chiarezza >= 0.86 && r.freq > 68 && r.freq < 420) {
+    S.storia.push({ t: ora, f: r.freq, r: r }); S.ultimoValido = ora;
+  }
+  while (S.storia.length && ora - S.storia[0].t > 750) S.storia.shift();
+  if (ora - S.ultimoValido > 1300 || S.storia.length < 3) {
+    if (ora - S.ultimoValido > 1300){ S.tenutaDa = 0; mostraSilenzio(); }
+    return;
+  }
+  var f = mediana(S.storia.map(function(e){ return e.f; }));
+  var info = S.storia[S.storia.length - 1].r;
+  var idx = (S.manuale !== null) ? S.manuale : cordaPiuVicina(f).indice;
+  var target = midiToFreq(CORDE[idx].midi);
+  var c = centesimi(f, target);
+  mostra(idx, c, f, target, info);
+  aggiornaPioli(idx);
+
+  if (Math.abs(c) <= 3){
+    if (!S.tenutaDa) S.tenutaDa = ora;
+    if (!S.fatte[idx] && ora - S.tenutaDa > 900){
+      S.fatte[idx] = 1; S.tenutaDa = 0; S.storpio[idx] = 0; campanellino(); aggiornaPioli(idx);
+      if (S.manuale === idx){ S.manuale = null; $('auto').hidden = true; }
+    }
+  } else {
+    S.tenutaDa = 0;
+    if (S.fatte[idx] && Math.abs(c) > 12){
+      if (!S.storpio[idx]) S.storpio[idx] = ora;
+      if (ora - S.storpio[idx] > 800){ S.fatte[idx] = 0; S.storpio[idx] = 0; aggiornaPioli(idx); }
+    } else S.storpio[idx] = 0;
+  }
+}
+indicazione('vuoto', 0, 'Suona una corda!', 'Parti dalla più grossa, a vuoto (senza premere i tasti).');
+aggiornaPioli();
+})();
+</script>
+<script>
+/* =====================================================================
+   CORSO DI CHITARRA CLASSICA PER RAGAZZI  -  contenuti (scritti da zero)
+   Suite "Accordatore" - versione 1 (7/12) - scritto da Opus
+   ---------------------------------------------------------------------
+   COME E' FATTO (per chi inserira' il corso nell'app - Sonnet):
+   - window.CORSO.unita = 7 unita', in ordine. Ogni unita' ha:
+       titolo, obiettivo, testo[] (frasi brevi, per un bambino di 9 anni),
+       esercizi[] (con battute da mostrare/suonare), accordi[] (se servono),
+       quiz[], fonti[] (dove abbiamo controllato), insegnante (cose da far
+       decidere a un insegnante vero, se c'e').
+   - Ogni esercizio ha: titolo, tempo ("4/4"...), bpm consigliati, istruzioni,
+     e "battute": una lista di stringhe, un evento per stringa:
+        "1/3=SOL 2 i"      corda 1, tasto 3, nota SOL, dura 2 battiti, dito i
+        "6/0=MI+1/0=MI 2 p+a"  due note insieme (basso + nota), dita p e a
+        "[Do] 5/3=DO+3/0=SOL+2/1=DO+1/0=MI 1 p+i+m+a"  accordo a blocco
+        "P 1"              pausa di 1 battito
+        "|"                fine battuta
+     Durate in battiti: 4 semibreve, 2 minima, 1 semiminima, 0.5 croma.
+   - La funzione CORSO.nota(corda, tasto) calcola tutto con la matematica:
+     nome della nota, frequenza in Hz (La = 440 Hz), e posizione sul
+     pentagramma (0 = prima linea in basso, numeri pari = linee, dispari =
+     spazi, negativi = sotto il pentagramma con i tagli addizionali).
+     La chitarra si scrive un'ottava PIU' ALTA di come suona.
+   - CORSO.leggi(evento) trasforma una stringa evento in un oggetto.
+   - Il file test_corso.js ricontrolla OGNI nota, ogni battuta e ogni
+     accordo con la matematica: se un nome scritto qui non corrisponde al
+     tasto, il test lo segnala.
+   Regole: solo italiano, offline, niente invio dati, testo grande nell'app,
+   solo brani di pubblico dominio o inventati, nessun testo di canzoni.
+   ===================================================================== */
+(function () {
+  "use strict";
+
+  /* ---------- la matematica delle note ---------- */
+  // Corde a vuoto (accordatura standard) in numeri MIDI di come SUONANO.
+  // 6a MI2=40, 5a LA2=45, 4a RE3=50, 3a SOL3=55, 2a SI3=59, 1a MI4=64
+  var CORDE = { 1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40 };
+  var NOMI_CORDE = { 1: "MI cantino", 2: "SI", 3: "SOL", 4: "RE", 5: "LA", 6: "MI basso" };
+  var NOMI = ["DO", "DO#", "RE", "RE#", "MI", "FA", "FA#", "SOL", "SOL#", "LA", "LA#", "SI"];
+  var LETTERA = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6]; // DO=0 RE=1 MI=2 FA=3 SOL=4 LA=5 SI=6
+  var DIESIS = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
+
+  function nota(corda, tasto) {
+    var midi = CORDE[corda] + tasto;          // come suona
+    var scritto = midi + 12;                  // come si scrive (un'ottava sopra)
+    var ottavaScritta = Math.floor(scritto / 12) - 1;
+    var diatonica = ottavaScritta * 7 + LETTERA[scritto % 12];
+    return {
+      corda: corda, tasto: tasto,
+      nome: NOMI[midi % 12],
+      diesis: !!DIESIS[midi % 12],
+      midi: midi,
+      hz: Math.round(440 * Math.pow(2, (midi - 69) / 12) * 100) / 100,
+      // posizione sul pentagramma in chiave di violino: 0 = 1a linea (MI)
+      pentagramma: diatonica - (4 * 7 + 2)
+    };
+  }
+
+  function leggi(s) {
+    s = s.trim();
+    if (s === "|") return { tipo: "battuta" };
+    var acc = null, m = s.match(/^\[([^\]]+)\]\s*/);
+    if (m) { acc = m[1]; s = s.slice(m[0].length); }
+    var parti = s.split(/\s+/);
+    if (parti[0] === "P") return { tipo: "pausa", durata: parseFloat(parti[1]) };
+    var note = parti[0].split("+").map(function (x) {
+      var mm = x.match(/^(\d)\/(\d+)=(.+)$/);
+      var n = nota(parseInt(mm[1], 10), parseInt(mm[2], 10));
+      n.nomeScritto = mm[3];
+      return n;
+    });
+    return {
+      tipo: "note", accordo: acc, note: note,
+      durata: parseFloat(parti[1]),
+      dita: parti[2] ? parti[2].split("+") : []
+    };
+  }
+
+  /* ---------- gli accordi (6a corda ... 1a corda) ----------
+     tasti: "x" = non suonare quella corda, 0 = corda a vuoto
+     dita : 1 indice, 2 medio, 3 anulare, 4 mignolo (mano sinistra), 0 = vuoto */
+  var ACCORDI = {
+    "Mi minore": { sigla: "Mim (Em)", tasti: [0, 2, 2, 0, 0, 0], dita: [0, 2, 3, 0, 0, 0], note: ["MI", "SOL", "SI"],
+      consiglio: "Solo due dita! Medio e anulare vicini, sul 2o tasto della 5a e della 4a corda. Suonano tutte e 6 le corde." },
+    "La minore": { sigla: "Lam (Am)", tasti: ["x", 0, 2, 2, 1, 0], dita: [null, 0, 2, 3, 1, 0], note: ["LA", "DO", "MI"],
+      consiglio: "L'indice va sul 1o tasto della 2a corda. Il basso e' la 5a corda (LA): la 6a non si suona." },
+    "Mi": { sigla: "Mi (E)", tasti: [0, 2, 2, 1, 0, 0], dita: [0, 2, 3, 1, 0, 0], note: ["MI", "SOL#", "SI"],
+      consiglio: "Ha la stessa forma del La minore, solo spostata di una corda verso l'alto (verso le corde grosse)." },
+    "Do": { sigla: "Do (C)", tasti: ["x", 3, 2, 0, 1, 0], dita: [null, 3, 2, 0, 1, 0], note: ["DO", "MI", "SOL"],
+      consiglio: "Le dita fanno una scaletta: anulare 3o tasto, medio 2o, indice 1o. La 6a corda non si suona." },
+    "Sol7": { sigla: "Sol7 (G7)", tasti: [3, 2, 0, 0, 0, 1], dita: [3, 2, 0, 0, 0, 1], note: ["SOL", "SI", "RE", "FA"],
+      consiglio: "Anulare e medio sulle corde grosse, l'indice da solo sulla 1a corda al 1o tasto." },
+    "Sol": { sigla: "Sol (G)", tasti: [3, 2, 0, 0, 0, 3], dita: [2, 1, 0, 0, 0, 3], note: ["SOL", "SI", "RE"],
+      consiglio: "Medio sulla 6a, indice sulla 5a, anulare sulla 1a al 3o tasto. Suonano tutte e 6 le corde." },
+    "Re": { sigla: "Re (D)", tasti: ["x", "x", 0, 2, 3, 2], dita: [null, null, 0, 1, 3, 2], note: ["RE", "FA#", "LA"],
+      consiglio: "Le tre dita fanno un triangolino. Si suonano solo 4 corde: dalla 4a (RE) in giu'." },
+    "Re minore": { sigla: "Rem (Dm)", tasti: ["x", "x", 0, 2, 3, 1], dita: [null, null, 0, 2, 3, 1], note: ["RE", "FA", "LA"],
+      consiglio: "Come il Re, ma la nota sulla 1a corda scende al 1o tasto e la prende l'indice." }
+  };
+
+  /* ---------- il corso ---------- */
+  var unita = [
+
+  /* ================= UNITA' 1 ================= */
+  {
+    id: 1,
+    titolo: "Conosciamo la chitarra",
+    obiettivo: "Sapere come si chiamano le parti della chitarra, come ci si siede e come si chiamano le dita.",
+    testo: [
+      "La chitarra classica ha 6 corde di nylon.",
+      "In alto c'e' la PALETTA con le CHIAVETTE (le meccaniche): girandole si accorda.",
+      "Poi c'e' il MANICO. Sopra il manico c'e' la TASTIERA, divisa dai TASTI (le stanghette di metallo).",
+      "Il CAPOTASTO e' il pezzetto bianco tra paletta e tastiera: li' iniziano le corde.",
+      "La CASSA e' la parte grande e vuota. Il buco al centro si chiama BUCA: da li' esce il suono.",
+      "Il PONTICELLO e' dove le corde sono legate, in basso sulla cassa.",
+      "LE CORDE SI CONTANO DALLA PIU' SOTTILE: la 1a corda e' la piu' sottile (in basso quando suoni), la 6a e' la piu' grossa (in alto).",
+      "COME SEDERSI: seduto su una sedia senza braccioli, schiena dritta. Il piede sinistro su un piccolo sgabello (poggiapiede). La chitarra si appoggia sulla gamba sinistra.",
+      "LA MANO DESTRA pizzica le corde. Le dita hanno una lettera: p = pollice, i = indice, m = medio, a = anulare. Il mignolo non si usa.",
+      "LA MANO SINISTRA preme le corde sui tasti. Le dita hanno un numero: 1 = indice, 2 = medio, 3 = anulare, 4 = mignolo. Il pollice sta dietro il manico.",
+      "IL TOCCO LIBERO: il dito pizzica la corda e poi passa sopra le altre corde senza toccarle, piegandosi verso il palmo.",
+      "Il POLLICE (p) suona di solito le 3 corde grosse (4a, 5a, 6a). Indice, medio e anulare (i, m, a) suonano le 3 corde sottili (1a, 2a, 3a).",
+      "Prima di suonare: accorda la chitarra con l'ACCORDATORE di questa app!"
+    ],
+    esercizi: [
+      { titolo: "Il pollice sulle corde grosse", tempo: "4/4", bpm: 60,
+        istruzioni: "Solo pollice (p), corde a vuoto, nessun dito sulla tastiera. Conta 1-2-3-4 ad alta voce.",
+        battute: ["6/0=MI 1 p", "6/0=MI 1 p", "6/0=MI 1 p", "6/0=MI 1 p", "|",
+                  "5/0=LA 1 p", "5/0=LA 1 p", "5/0=LA 1 p", "5/0=LA 1 p", "|",
+                  "4/0=RE 1 p", "4/0=RE 1 p", "4/0=RE 1 p", "4/0=RE 1 p", "|",
+                  "6/0=MI 4 p", "|"] },
+      { titolo: "Indice e medio, uno alla volta", tempo: "4/4", bpm: 60,
+        istruzioni: "Alterna sempre i e m (mai lo stesso dito due volte di fila), tocco libero.",
+        battute: ["1/0=MI 1 i", "1/0=MI 1 m", "1/0=MI 1 i", "1/0=MI 1 m", "|",
+                  "2/0=SI 1 i", "2/0=SI 1 m", "2/0=SI 1 i", "2/0=SI 1 m", "|",
+                  "3/0=SOL 1 i", "3/0=SOL 1 m", "3/0=SOL 1 i", "3/0=SOL 1 m", "|",
+                  "1/0=MI 4 i", "|"] }
+    ],
+    quiz: [
+      { domanda: "Qual e' la 1a corda?", risposte: ["La piu' sottile", "La piu' grossa", "Quella in mezzo"], giusta: 0 },
+      { domanda: "Con quale dito si suonano di solito le corde grosse?", risposte: ["Indice (i)", "Pollice (p)", "Anulare (a)"], giusta: 1 },
+      { domanda: "Nella mano sinistra, il dito numero 3 e'...", risposte: ["l'indice", "il medio", "l'anulare"], giusta: 2 }
+    ],
+    fonti: [
+      "Edizioni Eufonia, 'Live guitar' (PDF): dita p-i-m-a e 1-2-3-4, numerazione corde",
+      "Wikipedia EN, 'Classical guitar technique': p-i-m-a dallo spagnolo pulgar, indice, medio, anular",
+      "MuseScore manuale IT, 'Diteggiatura': mano sinistra 0-4, mano destra p-i-m-a-c",
+      "Focus Junior, corso di chitarra: tocco libero e appoggiato",
+      "Superprof, 'Postura': chitarra sulla gamba sinistra nella posizione classica"
+    ],
+    insegnante: [
+      "Postura e altezza del poggiapiede: vanno controllate dal vivo, l'app non puo' vederle.",
+      "Se l'insegnante preferisce iniziare col tocco APPOGGIATO, seguire l'insegnante."
+    ]
+  },
+
+  /* ================= UNITA' 2 ================= */
+  {
+    id: 2,
+    titolo: "Corde a vuoto e durate",
+    obiettivo: "Leggere le 6 corde a vuoto sul pentagramma e contare quanto dura ogni nota.",
+    testo: [
+      "Le note sono 7: DO RE MI FA SOL LA SI. Poi si ricomincia.",
+      "La musica si scrive sul PENTAGRAMMA: 5 linee e 4 spazi. All'inizio c'e' la CHIAVE DI VIOLINO.",
+      "Le note sulle LINEE, dal basso: MI, SOL, SI, RE, FA.",
+      "Le note negli SPAZI, dal basso: FA, LA, DO, MI.",
+      "Le note troppo basse si scrivono sotto il pentagramma, con dei trattini in piu' (i TAGLI ADDIZIONALI).",
+      "LE 3 CORDE ACUTE A VUOTO: 1a corda MI = ultimo spazio in alto. 2a corda SI = linea di mezzo. 3a corda SOL = seconda linea dal basso.",
+      "LE 3 CORDE GRAVI A VUOTO: 4a corda RE = sotto la prima linea. 5a corda LA = sul secondo taglio sotto. 6a corda MI = sotto il terzo taglio.",
+      "Curiosita': la chitarra suona un'ottava piu' in basso di come e' scritta. Per questo a volte vedi un piccolo 8 sotto la chiave di violino.",
+      "QUANTO DURA UNA NOTA: lo dice la sua forma.",
+      "SEMIBREVE = pallino vuoto senza gambo = 4 battiti.",
+      "MINIMA = pallino vuoto con gambo = 2 battiti.",
+      "SEMIMINIMA = pallino pieno con gambo = 1 battito.",
+      "CROMA = pallino pieno con gambo e codina = mezzo battito (due crome in un battito: si conta '1 e').",
+      "Ogni nota ha la sua PAUSA, che dura uguale: durante la pausa non si suona, ma si conta!",
+      "Usa il METRONOMO dell'app per tenere il tempo: un 'tic' = un battito."
+    ],
+    esercizi: [
+      { titolo: "Semibrevi sulle corde acute", tempo: "4/4", bpm: 60,
+        istruzioni: "Ogni nota dura 4 battiti: suonala sul 1 e conta 2-3-4 lasciandola suonare.",
+        battute: ["1/0=MI 4 i", "|", "2/0=SI 4 m", "|", "3/0=SOL 4 i", "|", "1/0=MI 4 m", "|"] },
+      { titolo: "Minime", tempo: "4/4", bpm: 60,
+        istruzioni: "Due note per battuta, ognuna dura 2 battiti. Alterna i e m.",
+        battute: ["1/0=MI 2 i", "1/0=MI 2 m", "|", "2/0=SI 2 i", "2/0=SI 2 m", "|",
+                  "3/0=SOL 2 i", "2/0=SI 2 m", "|", "1/0=MI 4 i", "|"] },
+      { titolo: "Semiminime e pause", tempo: "4/4", bpm: 66,
+        istruzioni: "Sul 4o battito c'e' una pausa: non suonare, ma conta '4'.",
+        battute: ["1/0=MI 1 i", "1/0=MI 1 m", "1/0=MI 1 i", "P 1", "|",
+                  "2/0=SI 1 i", "2/0=SI 1 m", "2/0=SI 1 i", "P 1", "|",
+                  "3/0=SOL 1 i", "3/0=SOL 1 m", "3/0=SOL 1 i", "P 1", "|",
+                  "1/0=MI 1 i", "2/0=SI 1 m", "3/0=SOL 1 i", "P 1", "|"] },
+      { titolo: "Le crome", tempo: "4/4", bpm: 60,
+        istruzioni: "Conta '1 e 2 e': le crome vanno due per battito. Poi una minima.",
+        battute: ["1/0=MI 0.5 i", "1/0=MI 0.5 m", "1/0=MI 0.5 i", "1/0=MI 0.5 m", "1/0=MI 2 i", "|",
+                  "2/0=SI 0.5 i", "2/0=SI 0.5 m", "2/0=SI 0.5 i", "2/0=SI 0.5 m", "2/0=SI 2 i", "|",
+                  "1/0=MI 0.5 i", "2/0=SI 0.5 m", "3/0=SOL 0.5 i", "2/0=SI 0.5 m", "1/0=MI 2 i", "|"] },
+      { titolo: "Le corde gravi col pollice", tempo: "4/4", bpm: 60,
+        istruzioni: "Solo pollice (p). Ultima battuta: minima e pausa di minima.",
+        battute: ["4/0=RE 4 p", "|", "5/0=LA 4 p", "|", "6/0=MI 4 p", "|", "6/0=MI 2 p", "P 2", "|"] },
+      { titolo: "Botta e risposta (pollice e dita)", tempo: "4/4", bpm: 60,
+        istruzioni: "Il pollice suona una corda grossa, poi un dito risponde su una corda sottile.",
+        battute: ["6/0=MI 1 p", "1/0=MI 1 i", "5/0=LA 1 p", "2/0=SI 1 m", "|",
+                  "4/0=RE 1 p", "3/0=SOL 1 i", "P 2", "|",
+                  "6/0=MI 1 p", "1/0=MI 1 i", "5/0=LA 1 p", "2/0=SI 1 m", "|",
+                  "6/0=MI 4 p", "|"] }
+    ],
+    quiz: [
+      { domanda: "Quanti battiti dura una minima?", risposte: ["1", "2", "4"], giusta: 1 },
+      { domanda: "Le note sulle linee, dal basso, sono...", risposte: ["MI SOL SI RE FA", "FA LA DO MI", "DO RE MI FA SOL"], giusta: 0 },
+      { domanda: "Quante crome ci stanno in un battito?", risposte: ["Una", "Due", "Quattro"], giusta: 1 },
+      { domanda: "La 2a corda a vuoto (SI) sta...", risposte: ["sulla linea di mezzo", "nell'ultimo spazio", "sotto il pentagramma"], giusta: 0 }
+    ],
+    fonti: [
+      "Edizioni Eufonia, 'Live guitar': linee MI SOL SI RE FA, spazi FA LA DO MI; corde MI SI SOL RE LA MI",
+      "Superprof e Claudio Cicolin (lezioni-chitarra.it, UNIT 02): nomi delle 6 corde",
+      "acousticguitar.com, thisisclassicalguitar.com, cursa.app: la chitarra suona un'ottava sotto lo scritto",
+      "Skuola.net e Scribd 'Note Figure Tempo': semibreve 4, minima 2, semiminima 1, croma 1/2; pause equivalenti",
+      "LilyPond, glossario musicale: nomi italiani semibreve, minima, semiminima, croma",
+      "Controllo matematico: test_corso.js calcola la posizione sul pentagramma di ogni corda"
+    ],
+    insegnante: [
+      "Alcuni metodi iniziano dalle corde gravi (pollice), altri dalle acute: qui si fanno prima le acute come nel piano concordato; l'insegnante puo' invertire."
+    ]
+  },
+
+  /* ================= UNITA' 3 ================= */
+  {
+    id: 3,
+    titolo: "Le prime note con la mano sinistra",
+    obiettivo: "Suonare le note naturali sulle prime 3 corde in prima posizione.",
+    testo: [
+      "PRIMA POSIZIONE: il dito 1 sta sul 1o tasto, il dito 2 sul 2o, il dito 3 sul 3o. Facile: numero del dito = numero del tasto!",
+      "Premi la corda col polpastrello, appena PRIMA della stanghetta di metallo (non sopra).",
+      "1a CORDA (MI): a vuoto = MI. 1o tasto = FA. 3o tasto = SOL.",
+      "2a CORDA (SI): a vuoto = SI. 1o tasto = DO. 3o tasto = RE.",
+      "3a CORDA (SOL): a vuoto = SOL. 2o tasto = LA.",
+      "Perche' a volte si salta un tasto? Tra MI e FA, e tra SI e DO, c'e' solo mezzo passo (un tasto). Tra le altre note c'e' un passo intero (due tasti).",
+      "Quando suoni una nota sulla 1a corda, il dito della mano destra fa tocco libero e non tocca la 2a corda."
+    ],
+    note_da_imparare: [[1, 0], [1, 1], [1, 3], [2, 0], [2, 1], [2, 3], [3, 0], [3, 2]],
+    esercizi: [
+      { titolo: "Prima corda: MI FA SOL", tempo: "4/4", bpm: 60,
+        istruzioni: "FA = dito 1 al 1o tasto. SOL = dito 3 al 3o tasto.",
+        battute: ["1/0=MI 1 i", "1/1=FA 1 m", "1/3=SOL 2 i", "|",
+                  "1/3=SOL 1 m", "1/1=FA 1 i", "1/0=MI 2 m", "|",
+                  "1/0=MI 1 i", "1/1=FA 1 m", "1/3=SOL 1 i", "1/1=FA 1 m", "|",
+                  "1/0=MI 4 i", "|"] },
+      { titolo: "Seconda corda: SI DO RE", tempo: "4/4", bpm: 60,
+        istruzioni: "DO = dito 1 al 1o tasto. RE = dito 3 al 3o tasto.",
+        battute: ["2/0=SI 1 i", "2/1=DO 1 m", "2/3=RE 2 i", "|",
+                  "2/3=RE 1 m", "2/1=DO 1 i", "2/0=SI 2 m", "|",
+                  "2/0=SI 1 i", "2/1=DO 1 m", "2/3=RE 1 i", "2/1=DO 1 m", "|",
+                  "2/0=SI 4 i", "|"] },
+      { titolo: "Terza corda: SOL e LA", tempo: "4/4", bpm: 60,
+        istruzioni: "LA = dito 2 al 2o tasto della 3a corda.",
+        battute: ["3/0=SOL 2 i", "3/2=LA 2 m", "|",
+                  "3/0=SOL 1 i", "3/2=LA 1 m", "3/0=SOL 2 i", "|",
+                  "3/2=LA 1 m", "2/0=SI 1 i", "2/1=DO 2 m", "|",
+                  "3/0=SOL 4 i", "|"] },
+      { titolo: "Su e giu' per tre corde", tempo: "4/4", bpm: 60,
+        istruzioni: "Tutte le note imparate, salendo e poi scendendo.",
+        battute: ["3/0=SOL 1 i", "3/2=LA 1 m", "2/0=SI 1 i", "2/1=DO 1 m", "|",
+                  "2/3=RE 1 i", "1/0=MI 1 m", "1/1=FA 1 i", "1/3=SOL 1 m", "|",
+                  "1/3=SOL 1 i", "1/1=FA 1 m", "1/0=MI 1 i", "2/3=RE 1 m", "|",
+                  "2/1=DO 1 i", "2/0=SI 1 m", "3/2=LA 1 i", "3/0=SOL 1 m", "|",
+                  "3/0=SOL 4 i", "|"] },
+      { titolo: "Inno alla gioia (L. van Beethoven) - ritmo semplificato", tempo: "4/4", bpm: 72,
+        pubblico_dominio: "Melodia di Beethoven (1824), pubblico dominio. Nessun testo.",
+        istruzioni: "La melodia famosa di Beethoven, solo sulle prime 3 corde. Il ritmo delle battute 4, 8 e 16 e' reso piu' facile per chi inizia.",
+        battute: [
+          "1/0=MI 1", "1/0=MI 1", "1/1=FA 1", "1/3=SOL 1", "|",
+          "1/3=SOL 1", "1/1=FA 1", "1/0=MI 1", "2/3=RE 1", "|",
+          "2/1=DO 1", "2/1=DO 1", "2/3=RE 1", "1/0=MI 1", "|",
+          "1/0=MI 1", "2/3=RE 1", "2/3=RE 2", "|",
+          "1/0=MI 1", "1/0=MI 1", "1/1=FA 1", "1/3=SOL 1", "|",
+          "1/3=SOL 1", "1/1=FA 1", "1/0=MI 1", "2/3=RE 1", "|",
+          "2/1=DO 1", "2/1=DO 1", "2/3=RE 1", "1/0=MI 1", "|",
+          "2/3=RE 1", "2/1=DO 1", "2/1=DO 2", "|",
+          "2/3=RE 1", "2/3=RE 1", "1/0=MI 1", "2/1=DO 1", "|",
+          "2/3=RE 1", "1/0=MI 0.5", "1/1=FA 0.5", "1/0=MI 1", "2/1=DO 1", "|",
+          "2/3=RE 1", "1/0=MI 0.5", "1/1=FA 0.5", "1/0=MI 1", "2/3=RE 1", "|",
+          "2/1=DO 1", "2/3=RE 1", "3/0=SOL 2", "|",
+          "1/0=MI 1", "1/0=MI 1", "1/1=FA 1", "1/3=SOL 1", "|",
+          "1/3=SOL 1", "1/1=FA 1", "1/0=MI 1", "2/3=RE 1", "|",
+          "2/1=DO 1", "2/1=DO 1", "2/3=RE 1", "1/0=MI 1", "|",
+          "2/3=RE 1", "2/1=DO 1", "2/1=DO 2", "|"] }
+    ],
+    quiz: [
+      { domanda: "Sulla 1a corda, al 1o tasto, che nota e'?", risposte: ["FA", "SOL", "MI"], giusta: 0 },
+      { domanda: "Sulla 2a corda, al 3o tasto, che nota e'?", risposte: ["DO", "RE", "SI"], giusta: 1 },
+      { domanda: "In prima posizione, il LA della 3a corda si preme con il dito...", risposte: ["1", "2", "3"], giusta: 1 },
+      { domanda: "Tra quali note c'e' solo un tasto?", risposte: ["DO e RE", "MI e FA", "SOL e LA"], giusta: 1 }
+    ],
+    fonti: [
+      "Calcolo matematico (test_corso.js): corda a vuoto + numero del tasto = nota",
+      "digilander 'iniziamo a scovare le note' e Superprof: MI-FA e SI-DO a un semitono (un tasto), le altre a un tono",
+      "tattoomuse/qualcherisposta e Luca Ricatti: SOL al 3o tasto della 1a corda, RE al 3o della 2a",
+      "Inno alla gioia: Google Docs 'Ode to Joy' (Mi Mi Fa Sol...), piano-keyboard-guide.com, rain1024 ABC notation (stesse note)"
+    ],
+    insegnante: []
+  },
+
+  /* ================= UNITA' 4 ================= */
+  {
+    id: 4,
+    titolo: "Il tempo: 2/4, 3/4, 4/4 e i bassi",
+    obiettivo: "Capire i numeri all'inizio del brano e suonare melodie con i bassi a vuoto.",
+    testo: [
+      "All'inizio di ogni brano ci sono due numeri, uno sopra l'altro: e' il TEMPO.",
+      "Il numero SOPRA dice quanti battiti ci sono in ogni battuta. Il 4 SOTTO dice che ogni battito vale una semiminima.",
+      "2/4 = 2 battiti per battuta (come una marcia: UN-due, UN-due).",
+      "3/4 = 3 battiti per battuta (come un valzer: UN-due-tre).",
+      "4/4 = 4 battiti per battuta (il piu' comune). A volte si scrive con una C.",
+      "Il primo battito di ogni battuta e' un po' piu' forte. Nel METRONOMO dell'app scegli 2, 3 o 4 battiti: il primo suona piu' acuto.",
+      "I BASSI: il pollice suona una corda grossa a vuoto (MI, LA o RE) insieme alla melodia. Si scrivono con il gambo in giu'.",
+      "Quando due note suonano INSIEME, pollice e dito pizzicano nello stesso momento.",
+      "Per la 4a corda (RE) a vuoto: e' la nota appena sotto il pentagramma."
+    ],
+    esercizi: [
+      { titolo: "Marcetta in 2/4 (inventata)", tempo: "2/4", bpm: 72,
+        istruzioni: "Sul 1 pollice e indice insieme, sul 2 il medio da solo.",
+        battute: ["5/0=LA+2/1=DO 1 p+i", "1/0=MI 1 m", "|",
+                  "5/0=LA+2/1=DO 1 p+i", "1/0=MI 1 m", "|",
+                  "6/0=MI+3/0=SOL 1 p+i", "2/0=SI 1 m", "|",
+                  "6/0=MI+3/0=SOL 1 p+i", "2/0=SI 1 m", "|",
+                  "5/0=LA+2/1=DO 1 p+i", "1/0=MI 1 m", "|",
+                  "5/0=LA+2/1=DO 2 p+i", "|"] },
+      { titolo: "Valzerino in 3/4 (inventato)", tempo: "3/4", bpm: 80,
+        istruzioni: "Pollice sul 1, poi indice e medio. Conta UN-due-tre.",
+        battute: ["6/0=MI 1 p", "3/0=SOL 1 i", "2/0=SI 1 m", "|",
+                  "5/0=LA 1 p", "2/1=DO 1 i", "1/0=MI 1 m", "|",
+                  "6/0=MI 1 p", "2/0=SI 1 m", "3/0=SOL 1 i", "|",
+                  "6/0=MI+1/0=MI 3 p+a", "|"] },
+      { titolo: "Melodia con i bassi (inventata)", tempo: "4/4", bpm: 66,
+        istruzioni: "Il basso suona insieme alla prima nota e continua a suonare: non fermarlo.",
+        battute: ["6/0=MI+1/0=MI 2 p+i", "1/1=FA 1 m", "1/3=SOL 1 i", "|",
+                  "5/0=LA+1/0=MI 2 p+m", "2/1=DO 2 i", "|",
+                  "4/0=RE+1/1=FA 2 p+m", "2/3=RE 2 i", "|",
+                  "6/0=MI+1/0=MI 4 p+m", "|"] },
+      { titolo: "Fra Martino (canto popolare) in Sol", tempo: "4/4", bpm: 80,
+        pubblico_dominio: "Melodia popolare francese del Settecento (Frere Jacques), pubblico dominio. Nessun testo.",
+        istruzioni: "Nella battuta 5 ci sono 4 crome: conta '1 e 2 e'. Nella 7 il RE grave e' la 4a corda a vuoto, col pollice.",
+        battute: [
+          "3/0=SOL 1 i", "3/2=LA 1 m", "2/0=SI 1 i", "3/0=SOL 1 m", "|",
+          "3/0=SOL 1 i", "3/2=LA 1 m", "2/0=SI 1 i", "3/0=SOL 1 m", "|",
+          "2/0=SI 1 i", "2/1=DO 1 m", "2/3=RE 2 i", "|",
+          "2/0=SI 1 m", "2/1=DO 1 i", "2/3=RE 2 m", "|",
+          "2/3=RE 0.5 i", "1/0=MI 0.5 m", "2/3=RE 0.5 i", "2/1=DO 0.5 m", "2/0=SI 1 i", "3/0=SOL 1 m", "|",
+          "2/3=RE 0.5 i", "1/0=MI 0.5 m", "2/3=RE 0.5 i", "2/1=DO 0.5 m", "2/0=SI 1 i", "3/0=SOL 1 m", "|",
+          "3/0=SOL 1 i", "4/0=RE 1 p", "3/0=SOL 2 i", "|",
+          "3/0=SOL 1 i", "4/0=RE 1 p", "3/0=SOL 2 i", "|"] }
+    ],
+    quiz: [
+      { domanda: "In un brano in 3/4, quanti battiti ci sono in una battuta?", risposte: ["2", "3", "4"], giusta: 1 },
+      { domanda: "Quale dito suona i bassi?", risposte: ["Il pollice", "Il medio", "L'anulare"], giusta: 0 },
+      { domanda: "Il valzer di solito e' in...", risposte: ["2/4", "3/4", "4/4"], giusta: 1 }
+    ],
+    fonti: [
+      "Scribd 'Note Figure Tempo' e Skuola.net: il tempo indica i battiti per battuta; C = 4/4",
+      "Wikipedia EN 'Classical guitar technique': il pollice accompagna nei bassi, i-m-a la melodia",
+      "Fra Martino: Wikibooks DE 'Bruder Jakob fur Gitarre' (LilyPond) e kalimba-online (stessa melodia: 1-2-3-1, 3-4-5, 5-6-5-4-3-1, 1-5-1), trasportata in Sol",
+      "Fra Martino pubblico dominio: Wikipedia (melodia documentata nel 1780 / XVIII secolo)"
+    ],
+    insegnante: []
+  },
+
+  /* ================= UNITA' 5 ================= */
+  {
+    id: 5,
+    titolo: "I primi accordi",
+    obiettivo: "Suonare piu' note insieme e imparare 5 accordi aperti: Mi minore, La minore, Mi, Do, Sol7.",
+    testo: [
+      "Un ACCORDO e' formato da almeno 3 note diverse suonate insieme.",
+      "Iniziamo con DUE note insieme (bicordi): pollice su una corda grossa e un dito su una corda sottile, nello stesso momento.",
+      "Gli accordi si disegnano con uno SCHEMA: le righe verticali sono le corde (a sinistra la 6a, a destra la 1a), quelle orizzontali sono i tasti.",
+      "Nello schema: il pallino col numero = dove va il dito. 0 sopra la corda = corda a vuoto. X = quella corda NON si suona.",
+      "Accordi MAGGIORI suonano allegri, accordi MINORI suonano piu' tristi.",
+      "Metti tutte le dita insieme, poi suona le corde UNA ALLA VOLTA dalla piu' grossa: se una nota non suona bene, sistema quel dito.",
+      "Le dita devono stare in piedi (ad arco), cosi' non toccano le corde vicine."
+    ],
+    esercizi: [
+      { titolo: "Due note insieme (bicordi)", tempo: "4/4", bpm: 60,
+        istruzioni: "Pollice e dito pizzicano nello stesso istante. Lascia suonare.",
+        battute: ["6/0=MI+3/0=SOL 2 p+i", "5/0=LA+2/1=DO 2 p+i", "|",
+                  "4/0=RE+3/2=LA 2 p+i", "6/0=MI+2/0=SI 2 p+m", "|",
+                  "5/0=LA+1/0=MI 2 p+a", "6/0=MI+1/0=MI 2 p+a", "|",
+                  "5/0=LA+2/1=DO 4 p+m", "|"] },
+      { titolo: "Accordo Mi minore a blocco", tempo: "4/4", bpm: 60,
+        istruzioni: "p sulla 6a, i sulla 3a, m sulla 2a, a sulla 1a: tutte insieme.",
+        battute: ["[Mi minore] 6/0=MI+3/0=SOL+2/0=SI+1/0=MI 2 p+i+m+a", "[Mi minore] 6/0=MI+3/0=SOL+2/0=SI+1/0=MI 2 p+i+m+a", "|",
+                  "[Mi minore] 6/0=MI+3/0=SOL+2/0=SI+1/0=MI 4 p+i+m+a", "|"] },
+      { titolo: "Accordo La minore a blocco", tempo: "4/4", bpm: 60,
+        istruzioni: "Ora il basso e' la 5a corda (LA).",
+        battute: ["[La minore] 5/0=LA+3/2=LA+2/1=DO+1/0=MI 2 p+i+m+a", "[La minore] 5/0=LA+3/2=LA+2/1=DO+1/0=MI 2 p+i+m+a", "|",
+                  "[La minore] 5/0=LA+3/2=LA+2/1=DO+1/0=MI 4 p+i+m+a", "|"] },
+      { titolo: "Accordo Mi a blocco", tempo: "4/4", bpm: 60,
+        istruzioni: "Ascolta la differenza con il Mi minore: cambia solo una nota (SOL diventa SOL#).",
+        battute: ["[Mi minore] 6/0=MI+3/0=SOL+2/0=SI+1/0=MI 2 p+i+m+a", "[Mi] 6/0=MI+3/1=SOL#+2/0=SI+1/0=MI 2 p+i+m+a", "|",
+                  "[Mi] 6/0=MI+3/1=SOL#+2/0=SI+1/0=MI 4 p+i+m+a", "|"] },
+      { titolo: "Accordo Do a blocco", tempo: "4/4", bpm: 60,
+        istruzioni: "Il basso e' il DO della 5a corda al 3o tasto (dito 3).",
+        battute: ["[Do] 5/3=DO+3/0=SOL+2/1=DO+1/0=MI 2 p+i+m+a", "[Do] 5/3=DO+3/0=SOL+2/1=DO+1/0=MI 2 p+i+m+a", "|",
+                  "[Do] 5/3=DO+3/0=SOL+2/1=DO+1/0=MI 4 p+i+m+a", "|"] },
+      { titolo: "Accordo Sol7 a blocco", tempo: "4/4", bpm: 60,
+        istruzioni: "Il basso e' il SOL della 6a corda al 3o tasto (dito 3). L'indice prende il FA sulla 1a corda.",
+        battute: ["[Sol7] 6/3=SOL+3/0=SOL+2/0=SI+1/1=FA 2 p+i+m+a", "[Sol7] 6/3=SOL+3/0=SOL+2/0=SI+1/1=FA 2 p+i+m+a", "|",
+                  "[Sol7] 6/3=SOL+3/0=SOL+2/0=SI+1/1=FA 4 p+i+m+a", "|"] }
+    ],
+    accordi: ["Mi minore", "La minore", "Mi", "Do", "Sol7"],
+    quiz: [
+      { domanda: "Nello schema di un accordo, la X sopra una corda vuol dire...", risposte: ["corda a vuoto", "non suonare quella corda", "premi forte"], giusta: 1 },
+      { domanda: "Quale accordo si fa con due sole dita?", risposte: ["Do", "Mi minore", "Sol7"], giusta: 1 },
+      { domanda: "Che differenza c'e' tra Mi e Mi minore?", risposte: ["Nessuna", "Cambia una sola nota", "Cambiano tutte le note"], giusta: 1 }
+    ],
+    fonti: [
+      "miketyka.com 'Chords at the nut' e tmbw.net 'Guitar Chords': Em 022000, Am x02210, E 022100, C x32010, G7 320001",
+      "Guitar Tricks blog 'All open chords': C X32010, Am X02210 (stesse forme)",
+      "Superprof: Do = DO MI SOL; Sol7 = SOL SI RE FA",
+      "Fender 'E minor': Mi minore = MI SOL SI, due dita",
+      "Controllo matematico (test_corso.js): le note di ogni forma calcolate dai tasti coincidono con le note dell'accordo"
+    ],
+    insegnante: [
+      "Diteggiatura del Mi minore: qui dita 2 e 3; alcuni insegnanti usano 1 e 2. Entrambe corrette."
+    ]
+  },
+
+  /* ================= UNITA' 6 ================= */
+  {
+    id: 6,
+    titolo: "Cambi di accordo e arpeggi",
+    obiettivo: "Passare da un accordo all'altro a tempo e suonare gli arpeggi p-i-m-a. Nuovi accordi: Sol, Re, Re minore.",
+    testo: [
+      "CAMBIARE ACCORDO: guarda quali dita restano ferme o scivolano sulla stessa corda: muovi solo quelle che servono.",
+      "Prova il cambio PRIMA senza suonare: dita su, dita giu', 5 volte. Poi col metronomo lento.",
+      "ARPEGGIO = le note dell'accordo suonate una dopo l'altra invece che insieme.",
+      "L'arpeggio piu' famoso: p - i - m - a. Il pollice sul basso, poi indice sulla 3a, medio sulla 2a, anulare sulla 1a.",
+      "Le dita della mano destra restano sempre sulle loro corde: p sul basso, i sulla 3a, m sulla 2a, a sulla 1a.",
+      "Durante l'arpeggio la mano sinistra tiene l'accordo fermo, cosi' le note continuano a suonare."
+    ],
+    esercizi: [
+      { titolo: "Cambio Mi minore - La minore", tempo: "4/4", bpm: 60,
+        istruzioni: "Il dito 2 e il dito 3 si spostano insieme di una corda verso il basso; poi aggiungi l'indice.",
+        battute: ["[Mi minore] 6/0=MI+3/0=SOL+2/0=SI+1/0=MI 4 p+i+m+a", "|",
+                  "[La minore] 5/0=LA+3/2=LA+2/1=DO+1/0=MI 4 p+i+m+a", "|",
+                  "[Mi minore] 6/0=MI+3/0=SOL+2/0=SI+1/0=MI 4 p+i+m+a", "|",
+                  "[La minore] 5/0=LA+3/2=LA+2/1=DO+1/0=MI 4 p+i+m+a", "|"] },
+      { titolo: "Cambio Do - Sol7", tempo: "4/4", bpm: 60,
+        istruzioni: "Ogni accordo dura 2 battiti.",
+        battute: ["[Do] 5/3=DO+3/0=SOL+2/1=DO+1/0=MI 2 p+i+m+a", "[Sol7] 6/3=SOL+3/0=SOL+2/0=SI+1/1=FA 2 p+i+m+a", "|",
+                  "[Do] 5/3=DO+3/0=SOL+2/1=DO+1/0=MI 2 p+i+m+a", "[Sol7] 6/3=SOL+3/0=SOL+2/0=SI+1/1=FA 2 p+i+m+a", "|",
+                  "[Do] 5/3=DO+3/0=SOL+2/1=DO+1/0=MI 4 p+i+m+a", "|"] },
+      { titolo: "Arpeggio p-i-m-a su Do e Sol7", tempo: "4/4", bpm: 60,
+        istruzioni: "Crome: conta '1 e 2 e 3 e 4 e'. Ogni arpeggio si fa due volte.",
+        battute: ["[Do] 5/3=DO 0.5 p", "[Do] 3/0=SOL 0.5 i", "[Do] 2/1=DO 0.5 m", "[Do] 1/0=MI 0.5 a",
+                  "[Do] 5/3=DO 0.5 p", "[Do] 3/0=SOL 0.5 i", "[Do] 2/1=DO 0.5 m", "[Do] 1/0=MI 0.5 a", "|",
+                  "[Sol7] 6/3=SOL 0.5 p", "[Sol7] 3/0=SOL 0.5 i", "[Sol7] 2/0=SI 0.5 m", "[Sol7] 1/1=FA 0.5 a",
+                  "[Sol7] 6/3=SOL 0.5 p", "[Sol7] 3/0=SOL 0.5 i", "[Sol7] 2/0=SI 0.5 m", "[Sol7] 1/1=FA 0.5 a", "|",
+                  "[Do] 5/3=DO+3/0=SOL+2/1=DO+1/0=MI 4 p+i+m+a", "|"] },
+      { titolo: "Arpeggio in 3/4: La minore e Mi", tempo: "3/4", bpm: 72,
+        istruzioni: "p - i - m, come un valzer.",
+        battute: ["[La minore] 5/0=LA 1 p", "[La minore] 3/2=LA 1 i", "[La minore] 2/1=DO 1 m", "|",
+                  "[Mi] 6/0=MI 1 p", "[Mi] 3/1=SOL# 1 i", "[Mi] 2/0=SI 1 m", "|",
+                  "[Mi] 6/0=MI 1 p", "[Mi] 3/1=SOL# 1 i", "[Mi] 2/0=SI 1 m", "|",
+                  "[La minore] 5/0=LA+3/2=LA+2/1=DO+1/0=MI 3 p+i+m+a", "|"] },
+      { titolo: "Nuovi accordi: Sol e Re", tempo: "4/4", bpm: 60,
+        istruzioni: "Re: si suonano solo 4 corde, il basso e' la 4a corda (RE) a vuoto.",
+        battute: ["[Sol] 6/3=SOL+3/0=SOL+2/0=SI+1/3=SOL 4 p+i+m+a", "|",
+                  "[Re] 4/0=RE+3/2=LA+2/3=RE+1/2=FA# 4 p+i+m+a", "|",
+                  "[Sol] 6/3=SOL+3/0=SOL+2/0=SI+1/3=SOL 2 p+i+m+a", "[Re] 4/0=RE+3/2=LA+2/3=RE+1/2=FA# 2 p+i+m+a", "|",
+                  "[Sol] 6/3=SOL+3/0=SOL+2/0=SI+1/3=SOL 4 p+i+m+a", "|"] },
+      { titolo: "Nuovo accordo: Re minore", tempo: "4/4", bpm: 60,
+        istruzioni: "Confronta Re e Re minore: cambia solo la nota sulla 1a corda.",
+        battute: ["[Re] 4/0=RE+3/2=LA+2/3=RE+1/2=FA# 4 p+i+m+a", "|",
+                  "[Re minore] 4/0=RE+3/2=LA+2/3=RE+1/1=FA 4 p+i+m+a", "|"] }
+    ],
+    accordi: ["Sol", "Re", "Re minore"],
+    quiz: [
+      { domanda: "Che cos'e' un arpeggio?", risposte: ["Le note dell'accordo una dopo l'altra", "Un accordo suonato forte", "Una pausa lunga"], giusta: 0 },
+      { domanda: "Nell'arpeggio p-i-m-a, quale dito suona la 1a corda?", risposte: ["i", "m", "a"], giusta: 2 },
+      { domanda: "Nell'accordo di Re, quante corde si suonano?", risposte: ["6", "5", "4"], giusta: 2 }
+    ],
+    fonti: [
+      "miketyka.com e tmbw.net: G 320003, D xx0232, Dm xx0231",
+      "Wikibooks 'Guitar/Open Chords': Sol con tre dita 320003",
+      "ChitarraFacile 'Primi 9 accordi' (PDF): Re minore con medio 2o tasto 3a corda, anulare 3o tasto 2a, indice 1o tasto 1a",
+      "Wikipedia EN 'Classical guitar technique' e digilander (lezione 9): arpeggi con p sul basso e i-m-a sulle corde acute"
+    ],
+    insegnante: [
+      "Diteggiatura del Sol: qui 2-1-3 (tre dita); alcuni insegnanti preferiscono 3-2-4. Entrambe usate."
+    ]
+  },
+
+  /* ================= UNITA' 7 ================= */
+  {
+    id: 7,
+    titolo: "La scala di Do e i primi brani con gli accordi",
+    obiettivo: "Suonare la scala di Do maggiore e accompagnare melodie con gli accordi imparati.",
+    testo: [
+      "Una SCALA e' una fila di note in ordine, che sale o scende.",
+      "La SCALA DI DO MAGGIORE ha le 7 note senza diesis: DO RE MI FA SOL LA SI, e poi di nuovo DO.",
+      "Parte dal DO della 5a corda al 3o tasto (dito 3).",
+      "Poi: RE = 4a corda a vuoto, MI = 4a corda 2o tasto (dito 2), FA = 4a corda 3o tasto (dito 3).",
+      "SOL = 3a corda a vuoto, LA = 3a corda 2o tasto (dito 2), SI = 2a corda a vuoto, DO = 2a corda 1o tasto (dito 1).",
+      "Per le note sulle corde 4 e 5 usa il pollice o alterna i e m: scegli con l'insegnante.",
+      "ACCOMPAGNARE: una persona suona o canta la melodia, l'altra suona gli accordi. Prova con mamma o papa'!"
+    ],
+    esercizi: [
+      { titolo: "Scala di Do maggiore, su e giu'", tempo: "4/4", bpm: 60,
+        istruzioni: "Lenta e regolare. Ascolta che ogni nota sia pulita.",
+        battute: ["5/3=DO 1", "4/0=RE 1", "4/2=MI 1", "4/3=FA 1", "|",
+                  "3/0=SOL 1", "3/2=LA 1", "2/0=SI 1", "2/1=DO 1", "|",
+                  "2/1=DO 1", "2/0=SI 1", "3/2=LA 1", "3/0=SOL 1", "|",
+                  "4/3=FA 1", "4/2=MI 1", "4/0=RE 1", "5/3=DO 1", "|",
+                  "5/3=DO 4", "|"] },
+      { titolo: "Inno alla gioia con gli accordi (Do e Sol7)", tempo: "4/4", bpm: 72,
+        pubblico_dominio: "Melodia di Beethoven, pubblico dominio. Accompagnamento semplice con Do e Sol7.",
+        istruzioni: "Chi accompagna suona un accordo a blocco (p-i-m-a) per ogni nome scritto sopra la battuta. Chi suona la melodia usa l'esercizio 'Inno alla gioia' dell'unita' 3.",
+        accompagnamento: [
+          ["Do"], ["Sol7"], ["Do"], ["Sol7"],
+          ["Do"], ["Sol7"], ["Do"], ["Sol7", "Do"],
+          ["Sol7", "Do"], ["Sol7", "Do"], ["Sol7"], ["Do", "Sol7"],
+          ["Do"], ["Sol7"], ["Do"], ["Sol7", "Do"]],
+        melodia_da: { unita: 3, esercizio: "Inno alla gioia (L. van Beethoven) - ritmo semplificato" },
+        battute: [] },
+      { titolo: "Fra Martino con un solo accordo: Sol", tempo: "4/4", bpm: 80,
+        pubblico_dominio: "Melodia popolare, pubblico dominio.",
+        istruzioni: "Fra Martino si puo' accompagnare tutto con l'accordo di Sol. Arpeggio p-i-m-a in crome, 8 battute.",
+        accompagnamento: [["Sol"], ["Sol"], ["Sol"], ["Sol"], ["Sol"], ["Sol"], ["Sol"], ["Sol"]],
+        melodia_da: { unita: 4, esercizio: "Fra Martino (canto popolare) in Sol" },
+        battute: ["[Sol] 6/3=SOL 0.5 p", "[Sol] 3/0=SOL 0.5 i", "[Sol] 2/0=SI 0.5 m", "[Sol] 1/3=SOL 0.5 a",
+                  "[Sol] 6/3=SOL 0.5 p", "[Sol] 3/0=SOL 0.5 i", "[Sol] 2/0=SI 0.5 m", "[Sol] 1/3=SOL 0.5 a", "|"] },
+      { titolo: "Il giro di Do (arpeggio p-i-m-a)", tempo: "4/4", bpm: 66,
+        istruzioni: "Quattro accordi, una battuta ciascuno: Do, La minore, Re minore, Sol7. Poi si torna a Do.",
+        battute: ["[Do] 5/3=DO 0.5 p", "[Do] 3/0=SOL 0.5 i", "[Do] 2/1=DO 0.5 m", "[Do] 1/0=MI 0.5 a",
+                  "[Do] 5/3=DO 0.5 p", "[Do] 3/0=SOL 0.5 i", "[Do] 2/1=DO 0.5 m", "[Do] 1/0=MI 0.5 a", "|",
+                  "[La minore] 5/0=LA 0.5 p", "[La minore] 3/2=LA 0.5 i", "[La minore] 2/1=DO 0.5 m", "[La minore] 1/0=MI 0.5 a",
+                  "[La minore] 5/0=LA 0.5 p", "[La minore] 3/2=LA 0.5 i", "[La minore] 2/1=DO 0.5 m", "[La minore] 1/0=MI 0.5 a", "|",
+                  "[Re minore] 4/0=RE 0.5 p", "[Re minore] 3/2=LA 0.5 i", "[Re minore] 2/3=RE 0.5 m", "[Re minore] 1/1=FA 0.5 a",
+                  "[Re minore] 4/0=RE 0.5 p", "[Re minore] 3/2=LA 0.5 i", "[Re minore] 2/3=RE 0.5 m", "[Re minore] 1/1=FA 0.5 a", "|",
+                  "[Sol7] 6/3=SOL 0.5 p", "[Sol7] 3/0=SOL 0.5 i", "[Sol7] 2/0=SI 0.5 m", "[Sol7] 1/1=FA 0.5 a",
+                  "[Sol7] 6/3=SOL 0.5 p", "[Sol7] 3/0=SOL 0.5 i", "[Sol7] 2/0=SI 0.5 m", "[Sol7] 1/1=FA 0.5 a", "|",
+                  "[Do] 5/3=DO+3/0=SOL+2/1=DO+1/0=MI 4 p+i+m+a", "|"] }
+    ],
+    quiz: [
+      { domanda: "Quante note diverse ci sono nella scala di Do maggiore?", risposte: ["5", "7", "12"], giusta: 1 },
+      { domanda: "Da dove parte la scala di Do in prima posizione?", risposte: ["5a corda, 3o tasto", "1a corda a vuoto", "6a corda a vuoto"], giusta: 0 },
+      { domanda: "Accompagnare vuol dire...", risposte: ["suonare gli accordi mentre un altro fa la melodia", "suonare piu' veloce", "suonare senza metronomo"], giusta: 0 }
+    ],
+    fonti: [
+      "Luca Ricatti 'Scale in prima posizione': la scala di Do = le 7 note naturali",
+      "Wikipedia EN 'Guitar chord': le note naturali formano la scala di Do maggiore",
+      "Calcolo matematico (test_corso.js): DO 5a/3, RE 4a/0, MI 4a/2, FA 4a/3, SOL 3a/0, LA 3a/2, SI 2a/0, DO 2a/1",
+      "Inno alla gioia con Do e Sol: Google Docs 'Ode to Joy' (accordi C e G); rain1024 ABC (C e G)",
+      "Fra Martino con un solo accordo: acousticmusicarchive.com (tutto su C); singing-bell.com (C, G, G7)"
+    ],
+    insegnante: [
+      "Inno alla gioia: alcune versioni usano anche il Fa nella battuta 6; qui si usa Sol7 per restare con 2 accordi."
+    ]
+  }
+  ];
+
+  window.CORSO = {
+    versione: "1 (7/12/2026)",
+    corde: NOMI_CORDE,
+    accordi: ACCORDI,
+    unita: unita,
+    nota: nota,
+    leggi: leggi
+  };
+})();
+
+</script>
+<script>
+/* =====================================================================
+   CORSO DI CHITARRA - parte grafica e suono (usa i contenuti di corso.js)
+   Pentagramma disegnato in SVG, schemi degli accordi, tasto "Ascolta"
+   (Web Audio, tutto offline, niente microfono), quiz.
+   I contenuti musicali NON si cambiano qui: stanno in corso.js.
+   ===================================================================== */
+(function () {
+'use strict';
+var C = window.CORSO;
+if (!C || !document.getElementById('corso')) return;
+var NS = 'http://www.w3.org/2000/svg';
+var INK = '#2a1b10', INK2 = '#5b4631', ROSSO = '#d4442e', GIALLO = '#f2b632';
+function $(id) { return document.getElementById(id); }
+function svg(nome, att, gen, testo) {
+  var e = document.createElementNS(NS, nome);
+  for (var k in att) e.setAttribute(k, att[k]);
+  if (testo !== undefined) e.textContent = testo;
+  if (gen) gen.appendChild(e);
+  return e;
+}
+function h(tag, cls, html, gen) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html !== undefined) e.innerHTML = html;
+  if (gen) gen.appendChild(e);
+  return e;
+}
+
+/* ---------- testo: accenti e parole in evidenza ---------- */
+var MAPPA = { e: 'è', piu: 'più', unita: 'unità', giu: 'giù', puo: 'può', li: 'lì',
+              cosi: 'così', curiosita: 'curiosità', perche: 'perché', papa: 'papà' };
+function acc(s) {
+  return String(s).replace(/([A-Za-z]+)'(?![A-Za-z])/g, function (m, w) {
+    var k = w.toLowerCase();
+    if (!MAPPA.hasOwnProperty(k)) return m;
+    var r = MAPPA[k];
+    if (w.length > 1 && w === w.toUpperCase()) r = r.toUpperCase();
+    else if (w.charAt(0) === w.charAt(0).toUpperCase()) r = r.charAt(0).toUpperCase() + r.slice(1);
+    return r;
+  });
+}
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function semplice(s) { return esc(acc(s)); }
+function ricco(s) {
+  return semplice(s).replace(/(^|[^A-Za-zÀ-ÿ])([A-ZÀ-Ù]{2,}(?: [A-ZÀ-Ù]{2,})*)(?![A-Za-zà-ÿ])/g, '$1<b>$2</b>');
+}
+
+/* =====================================================================
+   PENTAGRAMMA
+   ===================================================================== */
+var S = 16, ST = 8, RX = 9.5, RY = 7, STELO = 52;     // S = distanza tra le righe, ST = mezzo passo
+
+function dirStelo(note) {
+  var mx = -99, mn = 99;
+  note.forEach(function (n) { mx = Math.max(mx, n.pentagramma); mn = Math.min(mn, n.pentagramma); });
+  return (mx + mn) / 2 >= 4 ? 'giu' : 'su';
+}
+function baseDur(d) {
+  if (d === 3) return { b: 2, punto: true };
+  if (d === 1.5) return { b: 1, punto: true };
+  return { b: d, punto: false };
+}
+function minmax(note) {
+  var mx = -99, mn = 99;
+  note.forEach(function (n) { mx = Math.max(mx, n.pentagramma); mn = Math.min(mn, n.pentagramma); });
+  return [mn, mx];
+}
+function stima(testo, px) { return String(testo).length * px * 0.62; }
+
+// etichette sotto il pentagramma: [nome, dita, tasto]
+function etichette(e) {
+  if (e.lab) return e.lab;
+  if (e.tipo === 'pausa') return ['pausa', '', ''];
+  var nomi = e.note.map(function (n) { return n.nomeScritto || n.nome; });
+  var r1 = e.note.length <= 2 ? nomi.join('+') : '';
+  var r2 = (e.dita || []).join(e.note.length > 1 ? '+' : ' ');
+  var r3 = (e.note.length === 1 && e.note[0].tasto > 0) ? 'tasto ' + e.note[0].tasto : '';
+  return [r1, r2, r3];
+}
+function larghezzaEv(e) {
+  var w = 44 + 15 * Math.min(e.durata, 4);
+  var l = etichette(e);
+  w = Math.max(w, stima(l[0], 20) + 10, stima(l[1], 17) + 10, stima(l[2], 14) + 8);
+  if (e.accordo) w = Math.max(w, 0);
+  return Math.round(w);
+}
+
+function pentagramma(evs, tempo) {
+  var W = 920, MARG = 14, CHIAVE = 56, TS = 40, RM = 8;
+  var misure = [], cur = [];
+  evs.forEach(function (e) {
+    if (e.tipo === 'battuta') { if (cur.length) misure.push(cur); cur = []; }
+    else cur.push(e);
+  });
+  if (cur.length) misure.push(cur);
+
+  // estensione verticale (in passi) per calcolare l'altezza di ogni riga
+  var maxEx = 8, minEx = 0;
+  evs.forEach(function (e) {
+    if (e.tipo !== 'note') return;
+    var m = minmax(e.note), d = dirStelo(e.note);
+    var hi = m[1] + (d === 'su' ? 6.5 : 0), lo = m[0] - (d === 'giu' ? 6.5 : 0);
+    maxEx = Math.max(maxEx, hi); minEx = Math.min(minEx, lo);
+  });
+  var sopra = 38 + Math.max(0, maxEx - 8) * ST;
+  var sotto = Math.max(30, -minEx * ST + 30) + 3 * 22 + 6;
+  var RH = Math.round(sopra + 4 * S + sotto);
+
+  // preparazione: travi per le crome a coppie, larghezze delle misure
+  misure.forEach(function (m) {
+    var beat = 0;
+    for (var i = 0; i < m.length; i++) {
+      var e = m[i]; e._travata = null;
+      var nx = m[i + 1];
+      if (e.tipo === 'note' && e.durata === 0.5 && !e._grp && nx && nx.tipo === 'note' && nx.durata === 0.5 && Math.abs(beat - Math.round(beat)) < 1e-6) {
+        var d = dirStelo(e.note.concat(nx.note));
+        var ma = minmax(e.note), mb = minmax(nx.note);
+        var tip = d === 'su' ? Math.max(ma[1], mb[1]) + 6.5 : Math.min(ma[0], mb[0]) - 6.5;
+        e._grp = nx._grp = { dir: d, tip: tip, a: e, b: nx };
+        nx._secondo = true;
+      }
+      beat += e.durata;
+    }
+    m._w = 24;
+    m.forEach(function (e) { e._w = larghezzaEv(e); m._w += e._w; });
+  });
+
+  // righe
+  var righe = [], r = null, usato = 0;
+  misure.forEach(function (m) {
+    var disp = W - 2 * MARG - CHIAVE - (righe.length === 0 ? TS : 0) - RM;
+    if (!r || (usato + m._w > disp && r.m.length)) {
+      r = { m: [] }; righe.push(r); usato = 0;
+      disp = W - 2 * MARG - CHIAVE - (righe.length === 1 ? TS : 0) - RM;
+    }
+    r.m.push(m); usato += m._w; r.disp = disp; r.usato = usato;
+  });
+
+  var H = righe.length * RH + 6;
+  var s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, 'class': 'pent', role: 'img', 'aria-label': 'Pentagramma' });
+  var eventi = [];
+  var nMis = 0;
+
+  righe.forEach(function (riga, ri) {
+    var yTop = ri * RH + sopra, yBot = yTop + 4 * S;
+    var yP = function (p) { return yBot - p * ST; };
+    var x0 = MARG + CHIAVE + (ri === 0 ? TS : 0);
+    var fatt = Math.min(1.25, riga.disp / riga.usato);
+    var xFine = x0;
+    riga.m.forEach(function (m) { xFine += m._w * fatt; });
+    var gRighe = svg('g', {}, s), gHalo = svg('g', {}, s), gNote = svg('g', {}, s);
+
+    // righe del pentagramma e chiave
+    for (var k = 0; k < 5; k++) svg('line', { x1: MARG, x2: xFine, y1: yTop + k * S, y2: yTop + k * S, stroke: INK, 'stroke-width': 1.8 }, gRighe);
+    svg('line', { x1: MARG, x2: MARG, y1: yTop, y2: yBot, stroke: INK, 'stroke-width': 2.5 }, gRighe);
+    chiave(gNote, MARG + 26, yBot - S);
+    if (ri === 0) {
+      var tp = String(tempo || '4/4').split('/');
+      var xt = MARG + CHIAVE + TS / 2 - 2;
+      svg('text', { x: xt, y: yTop + 27, 'text-anchor': 'middle', 'font-size': 34, 'font-weight': 900, fill: INK, 'font-family': 'inherit' }, gNote, tp[0]);
+      svg('text', { x: xt, y: yTop + 59, 'text-anchor': 'middle', 'font-size': 34, 'font-weight': 900, fill: INK, 'font-family': 'inherit' }, gNote, tp[1]);
+    }
+
+    var x = x0, ultimoAcc = null;
+    riga.m.forEach(function (m, mi) {
+      nMis++;
+      var xIni = x, beat = 0;
+      x += 12 * fatt;
+      m.forEach(function (e, ei) {
+        var w = e._w * fatt, cx = x + w / 2;
+        e._x = cx; e._yP = yP;
+        disegnaEvento(e, cx, yP, gHalo, gNote, yTop, yBot);
+        // nome dell'accordo sopra
+        if (e.accordo && (ei === 0 || e.accordo !== m[ei - 1].accordo)) {
+          svg('text', { x: cx - (e.tipo === 'note' ? 4 : 0), y: ri * RH + 24, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 900, fill: ROSSO, 'font-family': 'inherit' }, gNote, acc(e.accordo));
+        }
+        // scritte sotto
+        var lab = etichette(e), yl = yBot + Math.max(30, -minEx * ST + 30);
+        if (lab[0]) svg('text', { x: cx, y: yl, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 900, fill: INK, 'font-family': 'inherit' }, gNote, lab[0]);
+        if (lab[1]) svg('text', { x: cx, y: yl + 22, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700, fill: '#12558f', 'font-family': 'inherit' }, gNote, lab[1]);
+        if (lab[2]) svg('text', { x: cx, y: yl + 44, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 600, fill: INK2, 'font-family': 'inherit' }, gNote, lab[2]);
+        eventi.push(e);
+        x += w; beat += e.durata;
+      });
+      x = xIni + m._w * fatt;
+      var ultima = (nMis === misure.length);
+      if (ultima) {
+        svg('line', { x1: x - 7, x2: x - 7, y1: yTop, y2: yBot, stroke: INK, 'stroke-width': 2 }, gRighe);
+        svg('line', { x1: x - 1, x2: x - 1, y1: yTop, y2: yBot, stroke: INK, 'stroke-width': 6 }, gRighe);
+      } else svg('line', { x1: x, x2: x, y1: yTop, y2: yBot, stroke: INK, 'stroke-width': 2.2 }, gRighe);
+    });
+  });
+  return { svg: s, eventi: eventi };
+}
+
+function chiave(g, x, yG) {
+  var t = svg('g', { transform: 'translate(' + x + ' ' + yG + ')', fill: 'none', stroke: INK, 'stroke-width': 3.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
+  svg('path', { d: 'M3 24 L4 -40 C5 -56 -8 -62 -11 -48 C-13 -36 3 -24 12 -10 C20 4 14 17 4 17 C-9 17 -13 1 -1 -4 C9 -8 13 8 3 11' }, t);
+  svg('path', { d: 'M3 24 C3 36 -9 37 -9 29' }, t);
+  svg('circle', { cx: -9, cy: 28, r: 3, fill: INK, stroke: 'none' }, t);
+}
+
+function disegnaEvento(e, cx, yP, gHalo, gNote, yTop, yBot) {
+  var yMid = yP(4);
+  if (e.tipo === 'pausa') {
+    e._halo = svg('circle', { cx: cx, cy: yMid, r: 22, fill: GIALLO, stroke: INK, 'stroke-width': 3, opacity: 0 }, gHalo);
+    var b = baseDur(e.durata);
+    if (b.b === 1) svg('path', { d: 'M' + (cx - 3) + ' ' + (yMid - 20) + ' L' + (cx + 5) + ' ' + (yMid - 9) + ' L' + (cx - 4) + ' ' + (yMid + 2) + ' C' + (cx + 7) + ' ' + (yMid + 6) + ' ' + (cx + 4) + ' ' + (yMid + 15) + ' ' + (cx - 3) + ' ' + (yMid + 17), fill: 'none', stroke: INK, 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, gNote);
+    else if (b.b === 0.5) { svg('path', { d: 'M' + (cx - 4) + ' ' + (yMid + 14) + ' L' + (cx + 3) + ' ' + (yMid - 8), fill: 'none', stroke: INK, 'stroke-width': 4, 'stroke-linecap': 'round' }, gNote); svg('circle', { cx: cx - 3, cy: yMid - 5, r: 4.2, fill: INK }, gNote); }
+    else if (b.b === 2) svg('rect', { x: cx - 10, y: yMid - 8, width: 20, height: 8, fill: INK }, gNote);
+    else svg('rect', { x: cx - 10, y: yP(6), width: 20, height: 8, fill: INK }, gNote);
+    if (b.punto) svg('circle', { cx: cx + 16, cy: yMid - 4, r: 2.8, fill: INK }, gNote);
+    return;
+  }
+  var note = e.note.slice().sort(function (a, c) { return a.pentagramma - c.pentagramma; });
+  var mm = minmax(note);
+  var bd = baseDur(e.durata), vuota = bd.b >= 2, senzaStelo = bd.b >= 4;
+  var dir = e._grp ? e._grp.dir : dirStelo(note);
+  var dx = note.map(function () { return 0; });
+  for (var i = 1; i < note.length; i++) {
+    if (note[i].pentagramma - note[i - 1].pentagramma === 1 && dx[i - 1] === 0) {
+      if (dir === 'su') dx[i] = 2 * RX - 2; else dx[i - 1] = -(2 * RX - 2);
+    }
+  }
+  // alone (il pallino che segue la nota)
+  if (note.length === 1) e._halo = svg('circle', { cx: cx, cy: yP(note[0].pentagramma), r: 19, fill: GIALLO, stroke: INK, 'stroke-width': 3, opacity: 0 }, gHalo);
+  else e._halo = svg('rect', { x: cx - 21, y: yP(mm[1]) - 19, width: 42, height: yP(mm[0]) - yP(mm[1]) + 38, rx: 19, fill: GIALLO, stroke: INK, 'stroke-width': 3, opacity: 0 }, gHalo);
+
+  note.forEach(function (n, i) {
+    var p = n.pentagramma, y = yP(p), x = cx + dx[i], q;
+    if (p <= -2) for (q = -2; q >= p; q -= 2) svg('line', { x1: x - RX - 6, x2: x + RX + 6, y1: yP(q), y2: yP(q), stroke: INK, 'stroke-width': 2 }, gNote);
+    if (p >= 10) for (q = 10; q <= p; q += 2) svg('line', { x1: x - RX - 6, x2: x + RX + 6, y1: yP(q), y2: yP(q), stroke: INK, 'stroke-width': 2 }, gNote);
+    if (n.diesis) diesis(gNote, x - RX - 12 + Math.min(0, dx[i]), y);
+    svg('ellipse', { cx: x, cy: y, rx: senzaStelo ? 11 : RX, ry: senzaStelo ? 7.5 : RY, transform: 'rotate(-20 ' + x + ' ' + y + ')',
+                     fill: vuota ? '#fffdf5' : INK, stroke: INK, 'stroke-width': vuota ? 2.8 : 1.5 }, gNote);
+    if (bd.punto && i === note.length - 1) svg('circle', { cx: cx + RX + 9, cy: (p % 2 === 0) ? y - 4 : y, r: 2.8, fill: INK }, gNote);
+  });
+  if (!senzaStelo) {
+    var xs = dir === 'su' ? cx + RX - 1 : cx - RX + 1;
+    var tipPos = e._grp ? e._grp.tip : (dir === 'su' ? mm[1] + 6.5 : mm[0] - 6.5);
+    var yIni = dir === 'su' ? yP(mm[0]) : yP(mm[1]), yTip = yP(tipPos);
+    svg('line', { x1: xs, x2: xs, y1: yIni, y2: yTip, stroke: INK, 'stroke-width': 2.6 }, gNote);
+    e._xs = xs; e._yTip = yTip;
+    if (bd.b === 0.5) {
+      if (e._grp) {
+        if (e._grp.a === e) e._grp.xa = xs; else {
+          var xa = e._grp.xa;
+          svg('line', { x1: xa - 1.3, x2: xs + 1.3, y1: yTip, y2: yTip, stroke: INK, 'stroke-width': 7 }, gNote);
+        }
+      } else {
+        var sg = dir === 'su' ? 1 : -1;
+        svg('path', { d: 'M' + xs + ' ' + yTip + ' C' + (xs + 2) + ' ' + (yTip + 10 * sg) + ' ' + (xs + 15) + ' ' + (yTip + 14 * sg) + ' ' + (xs + 11) + ' ' + (yTip + 29 * sg), fill: 'none', stroke: INK, 'stroke-width': 3.2, 'stroke-linecap': 'round' }, gNote);
+      }
+    }
+  }
+}
+function diesis(g, x, y) {
+  var t = svg('g', { stroke: INK, 'stroke-linecap': 'round' }, g);
+  svg('line', { x1: x - 3, x2: x - 3, y1: y - 11, y2: y + 12, 'stroke-width': 2 }, t);
+  svg('line', { x1: x + 3, x2: x + 3, y1: y - 12, y2: y + 11, 'stroke-width': 2 }, t);
+  svg('line', { x1: x - 7, x2: x + 7, y1: y - 2, y2: y - 5, 'stroke-width': 4 }, t);
+  svg('line', { x1: x - 7, x2: x + 7, y1: y + 6, y2: y + 3, 'stroke-width': 4 }, t);
+}
+
+/* =====================================================================
+   SUONO (Web Audio, nessun file esterno, nessun microfono)
+   Ogni nota e' una corda "sintetica" con le sue armoniche, intonata esatta.
+   ===================================================================== */
+var A = { ctx: null, campioni: {} };
+function audio() {
+  if (!A.ctx) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    A.ctx = new AC();
+  }
+  if (A.ctx.state === 'suspended') A.ctx.resume();
+  return A.ctx;
+}
+function campione(hz) {
+  var c = A.ctx, sr = c.sampleRate, k = hz + '@' + sr;
+  if (A.campioni[k]) return A.campioni[k];
+  var n = Math.floor(sr * 2.4), buf = c.createBuffer(1, n, sr), d = buf.getChannelData(0);
+  var amp = [1, 0.55, 0.32, 0.2, 0.12, 0.07, 0.04], w = 2 * Math.PI * hz / sr, i, p;
+  for (p = 0; p < amp.length; p++) {
+    if (hz * (p + 1) > sr / 2.2) break;
+    var dec = Math.exp(-(1.3 + 1.5 * p) / sr), env = amp[p];
+    for (i = 0; i < n; i++) { d[i] += env * Math.sin(w * (p + 1) * i); env *= dec; }
+  }
+  var picco = 0;
+  for (i = 0; i < n; i++) { var v = Math.abs(d[i]); if (v > picco) picco = v; }
+  var g = 0.8 / (picco || 1), att = Math.floor(sr * 0.004);
+  for (i = 0; i < n; i++) d[i] *= g * (i < att ? i / att : 1);
+  A.campioni[k] = buf;
+  return buf;
+}
+var P = null;       // riproduzione in corso
+function ferma() {
+  if (!P) return;
+  var p = P; P = null;
+  cancelAnimationFrame(p.raf);
+  try { var c = A.ctx; p.master.gain.cancelScheduledValues(c.currentTime); p.master.gain.setTargetAtTime(0, c.currentTime, 0.015); } catch (e) {}
+  setTimeout(function () { p.nodi.forEach(function (n) { try { n.stop(); } catch (e) {} }); }, 130);
+  try { p.fine(); } catch (e) {}
+}
+function nuova() {
+  var c = audio();
+  if (!c) return null;
+  var p = { master: c.createGain(), nodi: [], raf: 0, fine: function () {}, bottone: null };
+  p.master.gain.value = 1; p.master.connect(c.destination);
+  return p;
+}
+function suonoNota(p, hz, t, dur, vol) {
+  var c = A.ctx, s = c.createBufferSource(), g = c.createGain();
+  s.buffer = campione(hz);
+  var fine = t + Math.max(dur, 0.3);
+  g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, fine); g.gain.linearRampToValueAtTime(0, fine + 0.3);
+  s.connect(g); g.connect(p.master); s.start(t); s.stop(fine + 0.35);
+  p.nodi.push(s);
+}
+function clic(p, t, forte) {
+  var c = A.ctx, o = c.createOscillator(), g = c.createGain();
+  o.type = 'triangle'; o.frequency.value = forte ? 1568 : 1046;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(forte ? 0.5 : 0.35, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+  o.connect(g); g.connect(p.master); o.start(t); o.stop(t + 0.1);
+  p.nodi.push(o);
+}
+
+var ICONA_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 L21 12 L6 21 Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
+var ICONA_STOP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="#fff" stroke="#fff" stroke-width="2"/></svg>';
+function etBottone(b, attivo, testo) {
+  b.innerHTML = (attivo ? ICONA_STOP : ICONA_PLAY) + '<span>' + (attivo ? 'Ferma' : (testo || 'Ascolta')) + '</span>';
+  b.classList.toggle('in-corso', !!attivo);
+}
+
+// opz: { bpm, conteggio, suoni:[{b,d,hz[],vol,ev}], totale, bottone, conta, testoBottone }
+function riproduci(opz) {
+  ferma();
+  var p = nuova();
+  if (!p) { opz.conta.textContent = 'Questo dispositivo non riesce a produrre suoni.'; return; }
+  var c = A.ctx, spb = 60 / opz.bpm, nb = opz.conteggio;
+  var t0 = c.currentTime + 0.3, tIni = t0 + nb * spb, attivi = [];
+  for (var i = 0; i < nb; i++) clic(p, t0 + i * spb, i === 0);
+  opz.suoni.forEach(function (s) {
+    var t = tIni + s.b * spb;
+    s.hz.forEach(function (hz, k) { suonoNota(p, hz, t + k * 0.006, s.d * spb, s.vol / Math.sqrt(s.hz.length)); });
+    if (s.ev) attivi.push({ ev: s.ev, t: t, f: t + s.d * spb });
+  });
+  var tFine = tIni + opz.totale * spb + 0.7, corrente = null;
+  function spegniAlone() { attivi.forEach(function (a) { if (a.ev._halo) a.ev._halo.setAttribute('opacity', 0); }); }
+  p.bottone = opz.bottone;
+  p.fine = function () { etBottone(opz.bottone, false, opz.testoBottone); spegniAlone(); opz.conta.textContent = ''; };
+  P = p;
+  etBottone(opz.bottone, true);
+  (function giro() {
+    if (P !== p) return;
+    var ora = c.currentTime;
+    if (ora < tIni) {
+      var b = Math.min(nb, Math.max(1, Math.floor((ora - t0) / spb) + 1));
+      opz.conta.textContent = ora < t0 ? 'Preparati…' : 'Conta: ' + b + ' di ' + nb;
+    } else {
+      var att = null;
+      for (var k = 0; k < attivi.length; k++) if (attivi[k].t <= ora + 0.02) att = attivi[k];
+      if (att !== corrente) {
+        if (corrente && corrente.ev._halo) corrente.ev._halo.setAttribute('opacity', 0);
+        if (att && att.ev._halo) att.ev._halo.setAttribute('opacity', 1);
+        corrente = att;
+      }
+      opz.conta.textContent = ora < tFine - 0.7 ? 'Suona insieme a me: segui il pallino giallo!' : 'Finito! Bravissimo!';
+    }
+    if (ora >= tFine) { ferma(); opz.conta.textContent = 'Finito! Bravissimo!'; return; }
+    p.raf = requestAnimationFrame(giro);
+  })();
+}
+
+function suoniDaEventi(evs) {
+  var b = 0, out = [];
+  evs.forEach(function (e) {
+    if (e.tipo === 'battuta') return;
+    out.push({ b: b, d: e.durata, hz: e.tipo === 'note' ? e.note.map(function (n) { return n.hz; }) : [], vol: 0.62, ev: e });
+    b += e.durata;
+  });
+  return { suoni: out, totale: b };
+}
+function battiMisura(tempo) { return parseInt(String(tempo || '4/4').split('/')[0], 10) || 4; }
+function hzAccordo(nome) {
+  var a = C.accordi[nome], hz = [];
+  if (!a) return hz;
+  a.tasti.forEach(function (t, i) { if (t !== 'x') hz.push(C.nota(6 - i, t).hz); });
+  return hz;
+}
+
+/* =====================================================================
+   BLOCCHI DELLA PAGINA
+   ===================================================================== */
+function controlli(box, stato, costruisci, testoBottone) {
+  var barra = h('div', 'eser-barra', '', box);
+  var btn = h('button', 'bottone ascolta', '', barra); etBottone(btn, false, testoBottone);
+  var piano = h('button', 'bottone vel', 'Più piano', barra);
+  var vel = h('span', 'vel-et', '', barra);
+  var forte = h('button', 'bottone vel', 'Più veloce', barra);
+  var conta = h('div', 'cor-conta', '', box);
+  function mostra() { vel.textContent = stato.bpm + ' battiti al minuto'; }
+  piano.addEventListener('click', function () { stato.bpm = Math.max(30, stato.bpm - 6); mostra(); });
+  forte.addEventListener('click', function () { stato.bpm = Math.min(200, stato.bpm + 6); mostra(); });
+  btn.addEventListener('click', function () {
+    if (P && P.bottone === btn) { ferma(); return; }
+    var o = costruisci();
+    o.bpm = stato.bpm; o.bottone = btn; o.conta = conta; o.testoBottone = testoBottone;
+    riproduci(o);
+  });
+  mostra();
+}
+
+function trovaEsercizio(rif) {
+  for (var i = 0; i < C.unita.length; i++) {
+    if (C.unita[i].id !== rif.unita) continue;
+    for (var k = 0; k < C.unita[i].esercizi.length; k++) if (C.unita[i].esercizi[k].titolo === rif.esercizio) return C.unita[i].esercizi[k];
+  }
+  return null;
+}
+
+function bloccoEsercizio(es, etichetta) {
+  var box = h('div', 'eser');
+  h('h3', '', semplice(etichetta + ' ' + es.titolo), box);
+  if (es.pubblico_dominio) h('div', 'pd', semplice(es.pubblico_dominio), box);
+  h('div', 'istr', ricco(es.istruzioni || ''), box);
+  var nbm = battiMisura(es.tempo);
+
+  if (es.battute && es.battute.length) {
+    var evs = es.battute.map(C.leggi), pg = pentagramma(evs, es.tempo);
+    box.appendChild(pg.svg);
+    controlli(box, { bpm: es.bpm }, function () {
+      var r = suoniDaEventi(evs);
+      return { conteggio: nbm, suoni: r.suoni, totale: r.totale };
+    });
+  }
+
+  if (es.accompagnamento && es.melodia_da) {
+    var mel = trovaEsercizio(es.melodia_da);
+    if (mel) {
+      var lista = es.accompagnamento;
+      var chips = h('div', 'misure', '', box);
+      lista.forEach(function (acs, i) {
+        h('div', 'misura', '<small>battuta ' + (i + 1) + '</small>' + acs.map(semplice).join(' + '), chips);
+      });
+      h('div', 'istr', ricco('Ecco la melodia con gli accordi scritti sopra. Puoi ascoltare tutto insieme.'), box);
+      var evM = mel.battute.map(C.leggi), m = 0, beat = 0, nbM = battiMisura(mel.tempo);
+      evM.forEach(function (e) {
+        if (e.tipo === 'battuta') { m++; beat = 0; return; }
+        var l = lista[m] || [];
+        var seg = l.length ? Math.min(l.length - 1, Math.floor(beat / (nbM / l.length) + 1e-6)) : -1;
+        e.accordo = seg >= 0 ? l[seg] : null;
+        beat += e.durata;
+      });
+      var pgM = pentagramma(evM, mel.tempo);
+      box.appendChild(pgM.svg);
+      var pattern = (es.battute && es.battute.length) ? es.battute.map(C.leggi).filter(function (e) { return e.tipo !== 'battuta'; }) : null;
+      controlli(box, { bpm: Math.min(es.bpm, mel.bpm) }, function () {
+        var r = suoniDaEventi(evM), suoni = r.suoni.slice(), tot = Math.max(r.totale, lista.length * nbM);
+        lista.forEach(function (acs, i) {
+          if (pattern) {
+            var b = 0;
+            pattern.forEach(function (e) {
+              if (e.tipo === 'note') suoni.push({ b: i * nbM + b, d: e.durata, hz: e.note.map(function (n) { return n.hz; }), vol: 0.5, ev: null });
+              b += e.durata;
+            });
+          } else {
+            var seg = nbM / acs.length;
+            acs.forEach(function (nome, k) { suoni.push({ b: i * nbM + k * seg, d: seg, hz: hzAccordo(nome), vol: 0.5, ev: null }); });
+          }
+        });
+        return { conteggio: nbM, suoni: suoni, totale: tot };
+      }, 'Ascolta insieme');
+    }
+  }
+  return box;
+}
+
+function bloccoNote(lista) {
+  var box = h('div', 'eser');
+  h('h3', '', 'Le note di questa lezione', box);
+  h('div', 'istr', ricco('Ecco le note da imparare, una dopo l\'altra: sotto ogni nota trovi la corda e il tasto.'), box);
+  var evs = [];
+  lista.forEach(function (ct, i) {
+    var n = C.nota(ct[0], ct[1]);
+    evs.push({ tipo: 'note', note: [n], durata: 1, dita: [], accordo: null, lab: [n.nome, ct[0] + 'a corda', ct[1] === 0 ? 'a vuoto' : 'tasto ' + ct[1]] });
+    if ((i + 1) % 4 === 0 || i === lista.length - 1) evs.push({ tipo: 'battuta' });
+  });
+  box.appendChild(pentagramma(evs, '4/4').svg);
+  controlli(box, { bpm: 60 }, function () {
+    var r = suoniDaEventi(evs);
+    return { conteggio: 4, suoni: r.suoni, totale: r.totale };
+  });
+  return box;
+}
+
+function schemaAccordo(nome) {
+  var a = C.accordi[nome];
+  if (!a) return null;
+  var card = h('div', 'acc-card');
+  h('b', '', semplice(nome), card);
+  h('div', 'sigla', semplice(a.sigla), card);
+  var s = svg('svg', { viewBox: '0 0 220 262', role: 'img', 'aria-label': 'Schema dell\'accordo ' + nome }, card);
+  var X0 = 40, DX = 28, Y0 = 56, DY = 44, N = 4, i;
+  svg('line', { x1: X0, x2: X0 + 5 * DX, y1: Y0, y2: Y0, stroke: INK, 'stroke-width': 9 }, s);
+  for (i = 1; i <= N; i++) svg('line', { x1: X0, x2: X0 + 5 * DX, y1: Y0 + i * DY, y2: Y0 + i * DY, stroke: INK, 'stroke-width': 2.5 }, s);
+  for (i = 0; i < 6; i++) svg('line', { x1: X0 + i * DX, x2: X0 + i * DX, y1: Y0, y2: Y0 + N * DY, stroke: INK, 'stroke-width': 2 + (5 - i) * 0.35 }, s);
+  a.tasti.forEach(function (t, k) {
+    var x = X0 + k * DX;
+    if (t === 'x') {
+      svg('path', { d: 'M' + (x - 7) + ' 20 L' + (x + 7) + ' 34 M' + (x + 7) + ' 20 L' + (x - 7) + ' 34', stroke: ROSSO, 'stroke-width': 4, 'stroke-linecap': 'round', fill: 'none' }, s);
+    } else if (t === 0) {
+      svg('circle', { cx: x, cy: 27, r: 8, fill: 'none', stroke: INK, 'stroke-width': 3.5 }, s);
+    } else {
+      svg('circle', { cx: x, cy: Y0 + (t - 0.5) * DY, r: 14, fill: INK }, s);
+      svg('text', { x: x, y: Y0 + (t - 0.5) * DY + 7, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 900, fill: '#fff', 'font-family': 'inherit' }, s, a.dita[k]);
+    }
+    svg('text', { x: x, y: Y0 + N * DY + 26, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700, fill: INK2, 'font-family': 'inherit' }, s, String(6 - k));
+  });
+  h('div', 'note', 'Note: ' + a.note.join(' '), card);
+  h('div', 'cons', ricco(a.consiglio), card);
+  var b = h('button', 'bottone ascolta', '', card); etBottone(b, false);
+  b.addEventListener('click', function () {
+    ferma();
+    var p = nuova();
+    if (!p) return;
+    var t = A.ctx.currentTime + 0.1;
+    hzAccordo(nome).forEach(function (hz, k) { suonoNota(p, hz, t + k * 0.05, 2, 0.32); });
+    P = p; p.bottone = b;
+    p.fine = function () { etBottone(b, false); };
+    etBottone(b, true);
+    setTimeout(function () { if (P === p) ferma(); }, 2600);
+  });
+  var tx = h('div', 'cons', 'Le righe in verticale sono le corde: a sinistra la 6a, a destra la 1a.', card);
+  tx.style.fontSize = '17px';
+  return card;
+}
+
+function bloccoQuiz(quiz) {
+  var box = h('div', 'quiz'), giuste = 0, tot = quiz.length;
+  var punti = h('div', 'cor-punti', '', box);
+  function agg() { punti.textContent = 'Risposte giuste: ' + giuste + ' di ' + tot + (giuste === tot ? ' - Hai finito il quiz, bravissimo!' : ''); }
+  agg();
+  quiz.forEach(function (q) {
+    var d = h('div', 'q', '', box);
+    h('div', 'dom', semplice(q.domanda), d);
+    var ordine = q.risposte.map(function (x, i) { return i; });
+    for (var j = ordine.length - 1; j > 0; j--) { var r = Math.floor(Math.random() * (j + 1)), t = ordine[j]; ordine[j] = ordine[r]; ordine[r] = t; }
+    var cont = h('div', '', '', d); cont.style.display = 'grid'; cont.style.gap = '10px';
+    var esito = h('div', 'esito', '', d), fatto = false;
+    ordine.forEach(function (i) {
+      var b = h('button', 'bottone q-ris', semplice(q.risposte[i]), cont);
+      b.addEventListener('click', function () {
+        if (fatto) return;
+        if (i === q.giusta) { fatto = true; b.classList.add('giusta'); esito.className = 'esito ok'; esito.textContent = 'Bravo! ✔'; giuste++; agg(); }
+        else { b.classList.add('sbagliata'); b.disabled = true; esito.className = 'esito no'; esito.textContent = 'Non proprio. Riprova!'; }
+      });
+    });
+  });
+  return box;
+}
+
+/* =====================================================================
+   PAGINE: elenco delle lezioni e lezione
+   ===================================================================== */
+var radice = $('corso');
+function elenco() {
+  ferma();
+  radice.innerHTML = '';
+  h('h1', '', 'Il corso di chitarra', radice);
+  h('p', 'cor-intro', 'Prima impariamo le <b>note</b>, poi gli <b>accordi</b>. Scegli una lezione e vai con calma, una alla volta. Prima di suonare ricordati di accordare la chitarra con l’Accordatore!', radice);
+  var g = h('div', 'lez-griglia', '', radice);
+  C.unita.forEach(function (u, i) {
+    var b = h('button', 'bottone lez', '<div class="num">' + (i + 1) + '</div><b>' + semplice(u.titolo) + '</b><span>' + semplice(u.obiettivo) + '</span>', g);
+    b.addEventListener('click', function () { lezione(i); });
+  });
+}
+
+function lezione(i) {
+  ferma();
+  var u = C.unita[i];
+  radice.innerHTML = '';
+  var su = h('button', 'bottone cor-torna', '← Tutte le lezioni', radice);
+  su.addEventListener('click', function () { elenco(); window.scrollTo(0, 0); });
+  h('h2', '', 'Lezione ' + (i + 1) + ': ' + semplice(u.titolo), radice);
+  h('div', 'cor-obiettivo', 'Obiettivo: ' + semplice(u.obiettivo), radice);
+  var t = h('div', 'cor-testo', '', radice);
+  u.testo.forEach(function (x) { h('p', '', ricco(x), t); });
+
+  if (u.note_da_imparare) radice.appendChild(bloccoNote(u.note_da_imparare));
+  if (u.accordi && u.accordi.length) {
+    var sa = h('div', 'cor-sez', '', radice);
+    h('h3', '', 'Gli accordi di questa lezione', sa);
+    var gr = h('div', 'accordi-griglia', '', sa);
+    u.accordi.forEach(function (n) { var c = schemaAccordo(n); if (c) gr.appendChild(c); });
+  }
+  var se = h('div', 'cor-sez', '', radice);
+  h('h3', '', 'Esercizi', se);
+  u.esercizi.forEach(function (es, k) { se.appendChild(bloccoEsercizio(es, 'Esercizio ' + u.id + '.' + (k + 1) + ':')); });
+
+  if (u.quiz && u.quiz.length) {
+    var sq = h('div', 'cor-sez', '', radice);
+    h('h3', '', 'Quiz: vediamo cosa hai imparato', sq);
+    sq.appendChild(bloccoQuiz(u.quiz));
+  }
+
+  var gen = h('details', 'genit', '<summary>Per i grandi: dove abbiamo controllato</summary>', radice);
+  if (u.fonti && u.fonti.length) {
+    h('h4', '', 'Fonti controllate', gen);
+    var ul = h('ul', '', '', gen); u.fonti.forEach(function (f) { h('li', '', semplice(f), ul); });
+  }
+  if (u.insegnante && u.insegnante.length) {
+    h('h4', '', 'Da far decidere a un insegnante', gen);
+    var ul2 = h('ul', '', '', gen); u.insegnante.forEach(function (f) { h('li', '', semplice(f), ul2); });
+  }
+
+  var nav = h('div', 'cor-nav', '', radice);
+  if (i > 0) { var p = h('button', 'bottone', '← Lezione ' + i, nav); p.addEventListener('click', function () { lezione(i - 1); window.scrollTo(0, 0); }); }
+  else h('span', '', '', nav);
+  if (i < C.unita.length - 1) { var n = h('button', 'bottone', 'Lezione ' + (i + 2) + ' →', nav); n.addEventListener('click', function () { lezione(i + 1); window.scrollTo(0, 0); }); }
+}
+
+window.corsoUI = { ferma: ferma, elenco: elenco, lezione: lezione, _pentagramma: pentagramma };
+elenco();
+})();
+
+</script>
+<script>
+/* ===== METRONOMO (indipendente dall'accordatore: ha il suo audio, non usa il microfono) ===== */
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var MIN = 30, MAX = 250, AMP = 24;
+var M = { bpm:100, beats:4, accento:true, vol:0.7, attivo:false, ctx:null, tick:null, raf:0,
+          prossimo:0, conta:0, fase:0, coda:[], wake:null, tap:[], ultimoN:-1, ang:0 };
+window.metronomo = { stato: M, ferma: function(){ ferma(); } };
+
+var NOMI = [
+  [40,  'Larghissimo', 'lentissimo'],
+  [60,  'Largo',       'molto lento'],
+  [66,  'Larghetto',   'piuttosto lento'],
+  [76,  'Adagio',      'lento'],
+  [108, 'Andante',     'passo di camminata'],
+  [120, 'Moderato',    'a velocità media'],
+  [156, 'Allegro',     'veloce'],
+  [176, 'Vivace',      'molto vivace'],
+  [999, 'Presto',      'velocissimo']
+];
+function nomeTempo(b){ for (var i = 0; i < NOMI.length; i++) if (b < NOMI[i][0]) return NOMI[i]; return NOMI[NOMI.length-1]; }
+
+/* ---------- schermo ---------- */
+function mostraBpm(){
+  var n = nomeTempo(M.bpm);
+  $('bpmNum').textContent = M.bpm;
+  $('bpmNome').textContent = n[1];
+  $('bpmDesc').textContent = n[2];
+  $('bpmSlider').value = M.bpm;
+  $('peso').setAttribute('y', (70 + (M.bpm - MIN) / (MAX - MIN) * 150).toFixed(1));
+}
+function setBpm(v){ M.bpm = Math.max(MIN, Math.min(MAX, Math.round(v))); mostraBpm(); }
+function disegnaPallini(){
+  var c = $('pallini'); c.innerHTML = '';
+  for (var i = 0; i < M.beats; i++){
+    var d = document.createElement('div');
+    d.className = 'pallino' + (i === 0 && M.accento ? ' primo' : '');
+    c.appendChild(d);
+  }
+}
+function accendi(i){
+  var p = $('pallini').children;
+  for (var j = 0; j < p.length; j++) p[j].classList.toggle('acceso', j === i);
+}
+function aggiornaChip(){
+  var b = $('chipBattiti').children;
+  for (var i = 0; i < b.length; i++) b[i].classList.toggle('on', +b[i].getAttribute('data-b') === M.beats);
+  $('accentoChip').classList.toggle('on', M.accento);
+  $('accentoChip').textContent = M.accento ? 'Primo battito più acuto: SÌ' : 'Primo battito più acuto: NO';
+}
+
+/* ---------- suono ---------- */
+function clic(t, forte){
+  var c = M.ctx, o = c.createOscillator(), g = c.createGain();
+  o.type = 'triangle'; o.frequency.value = forte ? 1568 : 1046;
+  var pk = Math.max(0.02, M.vol * (forte ? 0.95 : 0.7));
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(pk, t + 0.002);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+  o.connect(g); g.connect(c.destination);
+  o.start(t); o.stop(t + 0.1);
+}
+function pianifica(){
+  if (!M.ctx) return;
+  while (M.prossimo < M.ctx.currentTime + 0.25){
+    var i = M.conta % M.beats, p = 60 / M.bpm;
+    clic(M.prossimo, M.accento && i === 0);
+    M.coda.push({ t:M.prossimo, p:p, i:i, n:M.fase, s:M.fase });
+    M.prossimo += p; M.conta++; M.fase++;
+  }
+}
+function avviaTick(){
+  try {
+    var w = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},25)'], { type:'text/javascript' })));
+    w.onmessage = pianifica; M.tick = { w:w };
+  } catch(e){ M.tick = { id:setInterval(pianifica, 25) }; }
+}
+function fermaTick(){
+  if (!M.tick) return;
+  try { if (M.tick.w) M.tick.w.terminate(); if (M.tick.id) clearInterval(M.tick.id); } catch(e){}
+  M.tick = null;
+}
+
+/* ---------- pendolo e pallini ---------- */
+function disegna(){
+  M.raf = requestAnimationFrame(disegna);
+  var c = M.ctx; if (!c) return;
+  var ora = c.currentTime - (c.outputLatency || 0);
+  while (M.coda.length > 1 && M.coda[1].t <= ora) M.coda.shift();
+  var e = M.coda[0], ang;
+  if (e && e.t <= ora){
+    var ph = Math.min(1, (ora - e.t) / e.p);
+    ang = AMP * ((e.s % 2) ? -1 : 1) * Math.cos(Math.PI * ph);
+    if (M.ultimoN !== e.n){ M.ultimoN = e.n; accendi(e.i); }
+  } else ang = M.ang + (AMP - M.ang) * 0.2;
+  M.ang = ang;
+  $('braccio').setAttribute('transform', 'rotate(' + ang.toFixed(2) + ' 100 250)');
+}
+
+/* ---------- avvio / stop ---------- */
+function interfaccia(){
+  var b = $('avvia');
+  b.classList.toggle('in-corso', M.attivo);
+  $('avviaTesto').textContent = M.attivo ? 'Ferma' : 'Avvia';
+  $('avviaIcona').innerHTML = M.attivo
+    ? '<rect x="5" y="5" width="14" height="14" rx="2" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>'
+    : '<path d="M6 3 L21 12 L6 21 Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>';
+}
+function avvia(){
+  if (M.attivo) return;
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC){ return; }
+  M.ctx = new AC({ latencyHint:'interactive' });
+  if (M.ctx.state === 'suspended') M.ctx.resume();
+  M.coda = []; M.conta = 0; M.fase = 0; M.ultimoN = -1; M.ang = 0;
+  M.prossimo = M.ctx.currentTime + 0.15;
+  M.attivo = true;
+  pianifica(); avviaTick();
+  M.raf = requestAnimationFrame(disegna);
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){ M.wake = w; }).catch(function(){}); } catch(e){}
+  interfaccia();
+}
+function ferma(){
+  if (!M.attivo) return;
+  M.attivo = false;
+  fermaTick(); cancelAnimationFrame(M.raf);
+  try { if (M.ctx) M.ctx.close(); } catch(e){}
+  M.ctx = null; M.coda = [];
+  try { if (M.wake) M.wake.release(); } catch(e){}
+  M.wake = null; M.ang = 0;
+  $('braccio').setAttribute('transform', 'rotate(0 100 250)');
+  accendi(-1); interfaccia();
+}
+$('avvia').addEventListener('click', function(){ if (M.attivo) ferma(); else avvia(); });
+
+/* ---------- comandi ---------- */
+function ripeti(btn, delta){
+  var t1, t2;
+  function passo(){ setBpm(M.bpm + delta); }
+  function stop(){ clearTimeout(t1); clearInterval(t2); }
+  btn.addEventListener('pointerdown', function(e){ e.preventDefault(); passo(); t1 = setTimeout(function(){ t2 = setInterval(passo, 70); }, 400); });
+  ['pointerup','pointerleave','pointercancel'].forEach(function(ev){ btn.addEventListener(ev, stop); });
+  btn.addEventListener('click', function(e){ if (e.detail === 0) passo(); });   // da tastiera
+}
+ripeti($('meno'), -1); ripeti($('piu'), 1);
+$('bpmSlider').addEventListener('input', function(){ setBpm(+this.value); });
+$('vol').addEventListener('input', function(){ M.vol = (+this.value) / 100; });
+
+$('chipBattiti').addEventListener('click', function(ev){
+  var b = ev.target.closest ? ev.target.closest('button') : null; if (!b) return;
+  M.beats = +b.getAttribute('data-b'); M.conta = 0; M.ultimoN = -1;
+  disegnaPallini(); aggiornaChip();
+});
+$('accentoChip').addEventListener('click', function(){ M.accento = !M.accento; disegnaPallini(); aggiornaChip(); });
+
+$('batti').addEventListener('click', function(){
+  var n = performance.now();
+  if (M.tap.length && n - M.tap[M.tap.length - 1] > 2000) M.tap = [];
+  M.tap.push(n); if (M.tap.length > 7) M.tap.shift();
+  if (M.tap.length >= 2){
+    setBpm(60000 / ((M.tap[M.tap.length - 1] - M.tap[0]) / (M.tap.length - 1)));
+    $('tapMsg').textContent = 'Ho misurato ' + M.bpm + ' battiti al minuto. Continua a battere per correggere.';
+  } else $('tapMsg').textContent = 'Bene! Batti ancora, sempre a tempo.';
+});
+
+/* ---------- schede (Accordatore / Metronomo) ---------- */
+function vai(v){
+  var met = (v === 'met'), cor = (v === 'cor');
+  $('vistaAcc').hidden = met || cor; $('metronomo').hidden = !met; $('corso').hidden = !cor;
+  var t = document.querySelectorAll('#schede .tab');
+  for (var i = 0; i < t.length; i++) t[i].classList.toggle('on', t[i].getAttribute('data-v') === v);
+  if (!met) ferma();        // tornando all'accordatore il metronomo si ferma (i suoi "tic" confonderebbero il microfono)
+  if (!cor && window.corsoUI) window.corsoUI.ferma();   // lasciando il corso il suono si ferma
+  window.scrollTo(0, 0);
+}
+$('schede').addEventListener('click', function(ev){
+  var b = ev.target.closest ? ev.target.closest('.tab') : null; if (b) vai(b.getAttribute('data-v'));
+});
+document.addEventListener('keydown', function(ev){
+  if ($('metronomo').hidden || ev.code !== 'Space') return;
+  var tg = ev.target && ev.target.tagName;
+  if (tg === 'BUTTON' || tg === 'INPUT') return;
+  ev.preventDefault(); if (M.attivo) ferma(); else avvia();
+});
+
+disegnaPallini(); aggiornaChip(); mostraBpm(); interfaccia();
+})();
+
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+</body>
+</html>
