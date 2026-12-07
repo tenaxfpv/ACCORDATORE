@@ -228,6 +228,27 @@ input[type=range]::-moz-range-thumb{width:36px;height:36px;border-radius:50%;bac
   .regola{grid-template-columns:70px 1fr 70px}.regola .bottone{height:70px;font-size:44px}
   #avvia{font-size:32px;padding:14px 32px}
 }
+@media (max-width:560px){
+  #app{padding-left:12px;padding-right:12px}
+  header{gap:8px}
+  .logo{font-size:clamp(19px,6vw,24px);gap:8px}.logo svg{width:36px;height:36px}
+  #spegni{font-size:18px;padding:8px 12px;gap:6px}#spegni svg{width:22px;height:22px}
+  .schede{gap:8px}
+  .tab{min-width:0;flex-direction:column;gap:4px;font-size:clamp(14px,4.4vw,19px);letter-spacing:-.3px;padding:8px 2px;border-radius:12px}
+  .tab svg{width:30px;height:30px}
+  .lez{grid-template-columns:44px 1fr;padding:14px;gap:4px 10px;align-items:start}
+  .lez .num{width:42px;height:42px;font-size:22px}
+  .lez b{font-size:23px}.lez span{font-size:19px}
+  .lez-griglia{grid-template-columns:1fr}
+  .nota-riga{gap:10px}
+  #faccia{width:clamp(56px,17vw,76px);height:clamp(56px,17vw,76px)}
+  #nota{font-size:clamp(64px,21vw,92px);letter-spacing:-2px;min-width:1.3ch}
+  #cordaInfo{font-size:19px;min-width:0}#cordaInfo b{font-size:24px}
+  #indicazione{grid-template-columns:64px 1fr;gap:10px;padding:10px 12px}
+  #frecce{width:64px;height:64px}
+  #msgGrande{font-size:27px}
+  #msgPiccolo{font-size:19px}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
